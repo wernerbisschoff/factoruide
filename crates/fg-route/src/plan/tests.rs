@@ -544,6 +544,39 @@ fn bringing_together_never_makes_it_worse() {
     assert_eq!(kept, apart);
 }
 
+/// An escort is done in one go: once taken, the escort walks its way and the player goes with it,
+/// so the step of another quest planned between taking it and its objective is moved out (here
+/// the gathering on the way is left for after the escort).
+#[test]
+fn an_escort_is_taken_and_done_before_anything_else() {
+    let mut p = camp_of_two_objectives();
+    p.model.quests[0].escort = true;
+    let planner = planner(&p);
+    let taken = Stop::quest(0, Kind::Accept);
+    let walked = Stop::quest(0, Kind::Objective(0));
+    let gathering = Stop::quest(1, Kind::Objective(0));
+    let given_back = Stop::quest(0, Kind::TurnIn);
+    let split = vec![taken, gathering, walked, given_back];
+    let kept = planner.route_escorts(split);
+    let at = |stop: Stop| kept.iter().position(|k| *k == stop).unwrap();
+    assert_eq!(kept.len(), 4, "{kept:?}");
+    assert_eq!(at(walked), at(taken) + 1, "{kept:?}");
+}
+
+/// A quest's own steps are left alone: no escort, no moving of what is between them.
+#[test]
+fn the_steps_of_a_quest_that_is_no_escort_stay_apart() {
+    let p = camp_of_two_objectives();
+    let planner = planner(&p);
+    let split = vec![
+        Stop::quest(0, Kind::Accept),
+        Stop::quest(1, Kind::Objective(0)),
+        Stop::quest(0, Kind::Objective(0)),
+        Stop::quest(0, Kind::TurnIn),
+    ];
+    assert_eq!(planner.route_escorts(split.clone()), split);
+}
+
 /// A quest the route takes and gives up when it goes gray costs `abandon_weight`: the same route
 /// without it is better by that much (its taking costs only seconds).
 #[test]
