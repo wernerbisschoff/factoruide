@@ -37,6 +37,10 @@ const ENDS_MAX: usize = (1 << 12) / 8 * 7;
 /// threads.
 pub(super) type Ends = FxHashMap<(Node, bool), Arc<[u32]>>;
 
+/// The gates a straight step from each of a tile's gates reaches across the border: the tile
+/// they are in, the gate, and the cost of the step (found the first time).
+pub(super) type Crossings = Vec<Vec<(usize, usize, u32)>>;
+
 const FROM_A: (usize, usize) = (usize::MAX, usize::MAX);
 
 thread_local! {
@@ -545,6 +549,37 @@ impl Grid {
         })
     }
 
+    /// The gates each gate of tile `t` steps to across the border of its tile (`Crossings`),
+    /// found the first time: the long searches out of a tile look at them over and over.
+    fn crossings(&self, t: usize) -> &Crossings {
+        self.crossings[t].get_or_init(|| {
+            let gates = self.graph(t).gates.clone();
+            let mut all: Crossings = Vec::with_capacity(gates.len());
+            for &gate in &gates {
+                let mut stepped: Vec<(Node, u32)> = Vec::new();
+                self.steps(gate, |next, step, _| {
+                    if next.cell() != gate.cell() && (next.r() == gate.r()) != (next.c() == gate.c()) {
+                        stepped.push((next, step));
+                    }
+                });
+                let mut v: Vec<(usize, usize, u32)> = Vec::new();
+                for (next, step) in stepped {
+                    let Some((u, _)) = self.tile(next.r(), next.c()) else {
+                        continue;
+                    };
+                    if u == t {
+                        continue;
+                    }
+                    if let Ok(j) = self.graph(u).gates.binary_search(&next) {
+                        v.push((u, j, step));
+                    }
+                }
+                all.push(v);
+            }
+            all
+        })
+    }
+
     /// Cheapest walks from node `p` of tile `t` to each of its gates (or from each of them to
     /// `p`, `back`), remembered for all the threads.
     fn ends(&self, t: usize, p: Node, back: bool) -> Arc<[u32]> {
@@ -602,7 +637,6 @@ impl Grid {
             }
         }
         let (mut found, mut last) = (NONE, FROM_A);
-        let mut across: Vec<(Node, u32)> = Vec::new();
         while let Some(Reverse((f, g, t, i))) = open.pop() {
             if f >= found {
                 break;
@@ -616,7 +650,6 @@ impl Grid {
             }
             let n = graph.gates.len();
             let cost = &graph.cost[i * n..(i + 1) * n];
-            let gate = graph.gates[i];
             if t == tb {
                 let rest = goal.get(i).copied().unwrap_or(NONE);
                 if rest != NONE && g + rest < found {
@@ -630,24 +663,10 @@ impl Grid {
                 }
             }
             // Across the border: the steps into the next tiles' gates.
-            across.clear();
-            self.steps(gate, |next, step, _| {
-                if next.cell() != gate.cell() && (next.r() == gate.r()) != (next.c() == gate.c()) {
-                    across.push((next, step));
-                }
-            });
-            for &(next, step) in &across {
-                let Some((u, _)) = self.tile(next.r(), next.c()) else {
-                    continue;
-                };
-                if u == t {
-                    continue;
-                }
+            for &(u, j, step) in &self.crossings(t)[i] {
                 let gates = &self.graph(u).gates;
-                if let Ok(j) = gates.binary_search(&next) {
-                    let row = best.row(u, gates.len());
-                    reach(&mut best, &mut open, (u, j, row), g + step, next, (t, i));
-                }
+                let row = best.row(u, gates.len());
+                reach(&mut best, &mut open, (u, j, row), g + step, gates[j], (t, i));
             }
         }
         if found == NONE {

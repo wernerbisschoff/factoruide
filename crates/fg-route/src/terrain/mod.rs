@@ -399,6 +399,8 @@ struct Grid {
     graphs: Vec<std::sync::OnceLock<gates::TileGraph>>,
     /// The walks from nodes of each tile to its gates and back (`gates`).
     ends: Vec<Mutex<gates::Ends>>,
+    /// The gates each gate of a tile steps to across its border (`gates`).
+    crossings: Vec<std::sync::OnceLock<gates::Crossings>>,
     /// The walkable areas within each tile, found when first needed (`gates`).
     local_areas: Vec<std::sync::OnceLock<gates::LocalAreas>>,
     /// The caves the floors miss (`Terrain::add_cave`).
@@ -463,6 +465,7 @@ impl Grid {
                 .map(|g| g.get().map_or_else(std::sync::OnceLock::new, |g| g.clone().into()))
                 .collect(),
             ends: (0..self.ends.len()).map(|_| Mutex::default()).collect(),
+            crossings: (0..self.crossings.len()).map(|_| std::sync::OnceLock::new()).collect(),
             local_areas: (0..self.local_areas.len())
                 .map(|_| std::sync::OnceLock::new())
                 .collect(),
@@ -1106,6 +1109,7 @@ impl Grid {
             .collect();
         for t in around {
             self.graphs[t] = std::sync::OnceLock::new();
+            self.crossings[t] = std::sync::OnceLock::new();
             self.local_areas[t] = std::sync::OnceLock::new();
             self.ends[t].get_mut().unpoisoned().clear();
         }
@@ -1505,6 +1509,7 @@ impl Terrain {
                 sizes: Vec::new(),
                 graphs: (0..count).map(|_| std::sync::OnceLock::new()).collect(),
                 ends: (0..count).map(|_| Mutex::default()).collect(),
+                crossings: (0..count).map(|_| std::sync::OnceLock::new()).collect(),
                 local_areas: (0..count).map(|_| std::sync::OnceLock::new()).collect(),
                 caves: Vec::new(),
                 drop_tier,
