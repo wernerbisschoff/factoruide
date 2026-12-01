@@ -65,7 +65,7 @@ export function CharacterPicker({ characters, start, onPick, options, recorded, 
         {start && !latest && <option value={start.name}>{t("{name} (instantané de ce guide)", { name: start.name })}</option>}
         {characters?.map((c) => (
           <option key={c.profile.name} value={c.profile.name}>
-            {c.profile.name} · {c.race ? gameName(c.race) : ""} {gameName(c.class)} {c.profile.level}
+            {c.profile.name.split("-")[0]} · {c.race ? gameName(c.race) : ""} {gameName(c.class)} {c.profile.level}
           </option>
         ))}
       </select>

@@ -181,7 +181,7 @@ export function ObjectivesPage({ options, initial, busy, onGenerate }: Props) {
       quests.length === 1 && places.length === 0
         ? [label(quests[0])]
         : [...places, ...(quests.length ? [t("{n} quêtes", { n: quests.length })] : [])];
-    const who = character ? (character.full_name ?? character.profile.name).split("-")[0] : "";
+    const who = character ? character.profile.name.split("-")[0] : "";
     return `${who} — ${parts.join(" + ")}`;
   };
   const toggle = (o: GuideObjective) => setObjectives((list) => (list.some((x) => same(x, o)) ? list.filter((x) => !same(x, o)) : [...list, o]));
@@ -229,7 +229,7 @@ export function ObjectivesPage({ options, initial, busy, onGenerate }: Props) {
           <div className="dungeon-characters" role="radiogroup" aria-label={t("Personnage")}>
             {characters!.map((c) => (
               <button key={c.profile.name} role="radio" aria-checked={c === character} className={c === character ? "active" : ""} onClick={() => setPicked(c.profile.name)}>
-                <strong>{c.full_name ?? c.profile.name.split("-")[0]}</strong> <ClassName klass={c.class} /> <span className="muted">{t("niveau {n}", { n: c.profile.level })}</span>
+                <strong>{c.profile.name.split("-")[0]}</strong> <ClassName klass={c.class} /> <span className="muted">{t("niveau {n}", { n: c.profile.level })}</span>
               </button>
             ))}
           </div>

@@ -35,7 +35,7 @@ fn side_or_none<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Opt
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct StartState {
-    /// "Name-Realm".
+    /// "First Last-Realm" (WoW Forever names a character two parts; the realm is empty on some).
     pub name: String,
     /// ChrRaces ID and class file name (MAGE...).
     pub race: i64,

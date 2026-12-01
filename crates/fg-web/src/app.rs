@@ -282,7 +282,6 @@ fn export_version(guide: &GuideId, v: u32) -> CmdResult<serde_json::Value> {
 
 #[derive(Serialize)]
 struct CharacterInfo {
-    full_name: Option<String>,
     race: Option<String>,
     class: String,
     professions: Vec<(String, i64)>,
@@ -316,7 +315,6 @@ fn characters() -> CmdResult<Vec<CharacterInfo>> {
         .map(|mut profile| {
             profile.rested = fg_app::rested_now(&profile, now);
             CharacterInfo {
-                full_name: None,
                 race: fg_app::race_key(races, &profile),
                 class: profile.class.to_lowercase(),
                 professions: fg_app::profession_ranks(&profile),

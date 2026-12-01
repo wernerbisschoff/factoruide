@@ -6,8 +6,8 @@
 )]
 
 use super::{
-    AppHandle, AppState, BTreeMap, CmdResult, Edition, HashMap, Host, Manager, PathBuf, Serialize, StartState, State,
-    err, overrides, update_settings,
+    AppHandle, AppState, BTreeMap, CmdResult, Edition, Host, Manager, PathBuf, Serialize, StartState, State, err,
+    overrides, update_settings,
 };
 
 // Characters -------------------------------------------------------------------------
@@ -15,9 +15,6 @@ use super::{
 /// A character the addon recorded (`/fg profile`, or at each logout), to start a guide from.
 #[derive(Serialize)]
 pub(crate) struct CharacterInfo {
-    /// Full name when the game gives characters one (WoW Forever: first and last name), from the
-    /// client's per-character folders (`WTF/Account/<account>/<realm>/<First>-<Last>/`).
-    full_name: Option<String>,
     /// Race key of `races.toml` (None: a race this game version does not know).
     race: Option<String>,
     class: String,
@@ -35,29 +32,6 @@ pub(crate) async fn list_characters(app: AppHandle) -> CmdResult<Vec<CharacterIn
     tauri::async_runtime::spawn_blocking(move || characters(&app.state::<AppState>()))
         .await
         .map_err(err)?
-}
-
-/// Full names of the characters by first name, from the per-character folders of the accounts
-/// of these SavedVariables files (`<account>/<realm>/<First>-<Last>/`).
-pub(crate) fn full_names(files: &[PathBuf]) -> HashMap<String, Vec<String>> {
-    let mut out: HashMap<String, Vec<String>> = HashMap::new();
-    for account in files.iter().filter_map(|f| f.parent()?.parent()) {
-        for realm in std::fs::read_dir(account).into_iter().flatten().flatten() {
-            for character in std::fs::read_dir(realm.path()).into_iter().flatten().flatten() {
-                let folder = character.file_name().to_string_lossy().into_owned();
-                if let Some((first, last)) = folder.split_once('-')
-                    && character.path().is_dir()
-                {
-                    let full = format!("{first} {last}");
-                    let names = out.entry(first.to_owned()).or_default();
-                    if !names.contains(&full) {
-                        names.push(full);
-                    }
-                }
-            }
-        }
-    }
-    out
 }
 
 /// Other players' characters pasted from their export (in game: /fg, "Export my character"), by
@@ -129,7 +103,6 @@ pub(crate) fn characters(state: &AppState) -> CmdResult<Vec<CharacterInfo>> {
     let settings = state.settings();
     let client_dir = settings.edition.client_dir(&settings.wow_dir);
     let files = fg_contrib::collector::find_saved_variables(&client_dir);
-    let full_names = full_names(&files);
     let races = &overrides(settings.edition)?.races;
     let now = i64::try_from(state.now()?).map_err(err)?;
     let profiles: Vec<(bool, StartState)> = fg_contrib::profile::read(&files)
@@ -158,14 +131,7 @@ pub(crate) fn characters(state: &AppState) -> CmdResult<Vec<CharacterInfo>> {
         .filter(|(_, profile)| !settings.is_forgotten(settings.edition, profile))
         .map(|(shared, mut profile)| {
             profile.rested = fg_app::rested_now(&profile, now);
-            // Only when the first name is not shared (two characters with the same one).
-            let first = profile.name.split('-').next().unwrap_or_default();
-            let full_name = match full_names.get(first).map(Vec::as_slice) {
-                Some([one]) => Some(one.clone()),
-                _ => None,
-            };
             CharacterInfo {
-                full_name,
                 race: fg_app::race_key(races, &profile),
                 class: profile.class.to_lowercase(),
                 professions: fg_app::profession_ranks(&profile),

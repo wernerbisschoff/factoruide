@@ -310,8 +310,6 @@ export interface StartState {
 
 /** A character found in the game's saved variables. */
 export interface CharacterInfo {
-  /** Full name when the game gives one (WoW Forever: first and last name). */
-  full_name: string | null;
   /** Race key (null: a race this game version does not know). */
   race: string | null;
   class: string;
