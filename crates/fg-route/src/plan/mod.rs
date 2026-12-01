@@ -31,6 +31,7 @@ mod camp;
 mod combat;
 mod construct;
 mod edit;
+mod escort;
 mod evaluate;
 mod follow;
 mod growth;
