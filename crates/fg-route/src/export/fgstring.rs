@@ -187,7 +187,8 @@ mod tests {
         let run = |args: &[&std::path::Path]| {
             let out = std::process::Command::new(lua).arg(script).args(args).output().unwrap();
             assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
-            String::from_utf8(out.stdout).unwrap()
+            // Lua on Windows writes to its stdout in text mode: a "\n" comes back as "\r\n".
+            String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n")
         };
         let encoded = dir.join("encoded.txt");
         std::fs::write(&encoded, encode(GUIDE_PREFIX, text.as_bytes())).unwrap();
