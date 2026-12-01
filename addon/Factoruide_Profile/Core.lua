@@ -251,17 +251,46 @@ function FG.PlayerPosition()
     return mapID, math.floor(x * 10000 + 0.5) / 100, math.floor(y * 10000 + 0.5) / 100
 end
 
--- The realm's normalized name is nil during a loading screen: the first key made with it stays,
--- or the same character would get a second key (the realm's name with its spaces).
-local characterKey
-function FG:CharacterKey()
-    if characterKey then return characterKey end
-    local realm = GetNormalizedRealmName()
-    if realm then
-        characterKey = UnitName("player") .. "-" .. realm
-        return characterKey
+-- The name the game gives a character. WoW Forever gives it two parts, and UnitName keeps the first
+-- alone: two characters that share one would share a profile. The first answer that is that first
+-- name and one more word is the full name; without one, the first name, as older clients answer.
+local fullNameSources = { "GetPlayerFullName", "GetFullName", "GetPlayerName" }
+function FG.PlayerFullName()
+    local first = UnitName("player") or ""
+    local answers = {}
+    if C_PlayerInfo then
+        for _, name in ipairs(fullNameSources) do
+            if type(C_PlayerInfo[name]) == "function" then
+                local ok, value = pcall(C_PlayerInfo[name], "player")
+                if ok and type(value) == "string" then answers[#answers + 1] = value end
+            end
+        end
     end
-    return UnitName("player") .. "-" .. (GetRealmName() or "")
+    -- UnitPVPName last: its rank is a second word too ("Private"), one that is not a name.
+    for _, source in ipairs({ UnitFullName, GetUnitName, UnitPVPName }) do
+        if type(source) == "function" then
+            local ok, value = pcall(source, "player")
+            if ok and type(value) == "string" then answers[#answers + 1] = value end
+        end
+    end
+    for _, value in ipairs(answers) do
+        local a, b = value:match("^(%S+) (%S+)$")
+        -- A title ("Name, Champion") or a lowercase word is not a second name.
+        if a == first and not b:find("[,%.]") and b:sub(1, 1) ~= b:sub(1, 1):lower() then return value end
+    end
+    return first
+end
+
+-- The realm's normalized name is nil during a loading screen: the first realm kept is the one used,
+-- or the same character would get a second key (the realm's name with its spaces).
+local realmUsed
+function FG:CharacterKey()
+    if realmUsed == nil then
+        realmUsed = GetNormalizedRealmName()
+        -- (no realm yet: the game's own, even an empty one)
+        if realmUsed == nil then return FG.PlayerFullName() .. "-" .. (GetRealmName() or "") end
+    end
+    return FG.PlayerFullName() .. "-" .. realmUsed
 end
 
 -- During a loading screen the game can answer empty lists (done quests, professions...) without

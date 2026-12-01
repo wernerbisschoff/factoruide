@@ -1631,6 +1631,22 @@ do
 end
 print("loading screen ok")
 
+-- A character with a second name (WoW Forever): the key keeps it, so two characters that share a
+-- first name get a profile each.
+do
+    local unitName, unitFullName = UnitName, UnitFullName
+    UnitName = function() return "Accidental" end
+    assert(FG.PlayerFullName() == "Accidental", "the first name alone when the game gives no second one")
+    UnitFullName = function() return "Accidental Tusk", "" end
+    assert(FG.PlayerFullName() == "Accidental Tusk", "the second name when the game gives one")
+    assert(FG:CharacterKey() == "Accidental Tusk-Realm", "the key of a character with a second name")
+    UnitFullName = function() return "Accidental, Champion of the Horde", "" end
+    assert(FG.PlayerFullName() == "Accidental", "a title is not a second name")
+    UnitName, UnitFullName = unitName, unitFullName
+    assert(FG:CharacterKey() == "Brouz-Realm", "back to the first name")
+end
+print("second name ok")
+
 -- Reputations: every faction of the panel, those under a collapsed header too (opened for the
 -- reading, closed again), headers without points of their own left out.
 local factionRows = {
