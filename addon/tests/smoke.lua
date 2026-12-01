@@ -1248,6 +1248,29 @@ end
 assert(FG.Party:Suffix(7101, 1, 8):find("Pata 3", 1, true), "party progress shown: " .. FG.Party:Suffix(7101, 1, 8))
 print("party ok")
 
+-- A character with a second name (WoW Forever): our own message is ignored, and one from a
+-- namesake that shares our first name is kept.
+do
+    local unitName, unitFullName, ambiguate = UnitName, UnitFullName, Ambiguate
+    UnitName = function() return "Accidental" end
+    UnitFullName = function() return "Accidental Tusk", "" end
+    local function from(sender, message)
+        for _, f in ipairs(frames) do
+            if f.events.CHAT_MSG_ADDON and f.OnEvent then
+                f:OnEvent("CHAT_MSG_ADDON", "FGSYNC1", message, "PARTY", sender)
+            end
+        end
+    end
+    from("Accidental Tusk-Realm", "7101:1")
+    assert(FG.Party.progress["Accidental Tusk"] == nil, "our own message is ignored")
+    from("Accidental Blink-Realm", "7101:2")
+    local theirs = FG.Party.progress["Accidental Blink"]
+    assert(theirs and theirs[7101] and theirs[7101][1] == "2", "a namesake's message is kept")
+    FG.Party.progress["Accidental Blink"] = nil
+    UnitName, UnitFullName, Ambiguate = unitName, unitFullName, ambiguate
+end
+print("second name party ok")
+
 do
     -- Group guide: the same guide for two players, Pata (the warrior it is planned for) and us.
     local sentMessages = {}
