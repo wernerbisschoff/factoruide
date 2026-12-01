@@ -595,7 +595,7 @@ impl Default for Params {
             anneal: 0.0,
             alns: 0.25,
             lahc: 0,
-            eval_window: 150,
+            eval_window: 30,
             excluded_sorts: vec![
                 22, 24, 101, 121, 181, 182, 201, 221, 264, 284, 304, 324, 344, 364, 365, 366, 367, 368, 369, 641, 644,
             ],
