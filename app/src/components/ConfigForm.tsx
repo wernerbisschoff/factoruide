@@ -159,10 +159,16 @@ export function ConfigForm({ options, initial, startCharacter, defaultLocale, on
       return list;
     });
   useEffect(() => {
-    api
-      .listCharacters()
-      .then(setCharacters)
-      .catch(() => setCharacters([]));
+    const read = () =>
+      api
+        .listCharacters()
+        .then(setCharacters)
+        .catch(() => setCharacters([]));
+    read();
+    // The game saves a character's profile when it logs out or reloads: read the list again
+    // when the app is looked at, as the form stays mounted while a generation runs.
+    window.addEventListener("focus", read);
+    return () => window.removeEventListener("focus", read);
   }, []);
   // Opened from a character: it is picked once the characters are read (adjusted while rendering).
   const [picked, setPicked] = useState(false);
