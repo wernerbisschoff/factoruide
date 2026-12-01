@@ -1663,6 +1663,12 @@ do
     UnitFullName = function() return "Accidental Tusk", "" end
     assert(FG.PlayerFullName() == "Accidental Tusk", "the second name when the game gives one")
     assert(FG:CharacterKey() == "Accidental Tusk-Realm", "the key of a character with a second name")
+    local normalized = GetNormalizedRealmName
+    GetNormalizedRealmName = function() return "" end
+    FG.keyRealm = nil
+    assert(FG:CharacterKey() == "Accidental Tusk", "no realm: the whole name is the key")
+    GetNormalizedRealmName = normalized
+    FG.keyRealm = nil
     UnitFullName = function() return "Accidental, Champion of the Horde", "" end
     assert(FG.PlayerFullName() == "Accidental", "a title is not a second name")
     UnitName, UnitFullName = unitName, unitFullName

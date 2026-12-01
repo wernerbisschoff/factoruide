@@ -283,14 +283,17 @@ end
 
 -- The realm's normalized name is nil during a loading screen: the first realm kept is the one used,
 -- or the same character would get a second key (the realm's name with its spaces).
-local realmUsed
 function FG:CharacterKey()
-    if realmUsed == nil then
-        realmUsed = GetNormalizedRealmName()
-        -- (no realm yet: the game's own, even an empty one)
-        if realmUsed == nil then return FG.PlayerFullName() .. "-" .. (GetRealmName() or "") end
+    if FG.keyRealm == nil then FG.keyRealm = GetNormalizedRealmName() end
+    local realm = FG.keyRealm
+    if realm == nil then
+        -- (no realm learned yet: the game's own, even an empty one)
+        realm = GetRealmName()
     end
-    return FG.PlayerFullName() .. "-" .. realmUsed
+    -- No realm, or none it can name (Forever since client 1.60.1): the whole name is the key, and
+    -- names are unique per realm anyway.
+    if realm == nil or realm == "" then return FG.PlayerFullName() end
+    return FG.PlayerFullName() .. "-" .. realm
 end
 
 -- During a loading screen the game can answer empty lists (done quests, professions...) without
