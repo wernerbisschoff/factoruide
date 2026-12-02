@@ -45,8 +45,10 @@ compare)
 $spec
 EOF
         name=$edition-$race-$class
+        # The same slug the CLI writes the file under: a race key keeps no underscore (`forever`).
+        file=$(echo "$name" | tr _ -)
         echo "== $spec"
-        "$fg" diff --edition "$edition" --routes "$root/base" "$root/base/$name.json" "$root/new/$name.json" | head -"${FG_DIFF_LINES:-12}"
+        "$fg" diff --edition "$edition" --routes "$root/base" "$root/base/$file.json" "$root/new/$file.json" | head -"${FG_DIFF_LINES:-12}"
     done
     ;;
 *)
