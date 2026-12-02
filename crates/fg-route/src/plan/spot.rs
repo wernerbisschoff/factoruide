@@ -46,9 +46,10 @@ impl Simulator<'_> {
                 busiest = (place.spawns, cost, place);
             }
         }
-        // The place with the most mobs when it costs a little more: the wait for respawns is
-        // short in the model, while walking between thin ones is not (`spot_slack`).
-        if busiest.1 <= cheapest.0 + self.params.spot_slack {
+        // The place with more mobs when it costs a little more: the wait for respawns is short in
+        // the model, while walking between thin ones is not (`spot_slack`). A place with as many
+        // is taken only when it is the cheapest one.
+        if busiest.0 > cheapest.1.spawns && busiest.1 <= cheapest.0 + self.params.spot_slack {
             busiest.2
         } else {
             cheapest.1
