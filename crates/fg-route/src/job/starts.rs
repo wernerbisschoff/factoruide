@@ -149,6 +149,7 @@ pub(crate) fn preview_starts_of(
             return Err(JobError::Cancelled);
         }
         let best = planner.route_together(best);
+        let best = planner.route_escorts(best);
         let route = export::build(&planner, &prepared.profile, &best);
         let Some((score, _)) = base.simulate_full(&best, None) else {
             continue;

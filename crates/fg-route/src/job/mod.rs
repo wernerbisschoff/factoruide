@@ -176,10 +176,12 @@ pub(crate) fn plan_prepared(
         return Err(JobError::Cancelled);
     }
     // The returns to a place merged into an earlier visit, what can be done in a place before
-    // leaving it, then objectives at the same place one after the other, done at once.
+    // leaving it, then objectives at the same place one after the other, done at once, and last an
+    // escort taken and done before anything else.
     let best = planner.merge_visits(&best).map_or(best, |(merged, _)| merged);
     let best = planner.tidy(&best).map_or(best, |(tidied, _)| tidied);
     let best = planner.route_together(best);
+    let best = planner.route_escorts(best);
     planner.validate_required(&best)?;
     let route = export::build(&planner, &prepared.profile, &best);
     for missing in planner.missing_class_quests(&best) {
