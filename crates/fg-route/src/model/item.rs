@@ -94,7 +94,7 @@ impl QuestBuilder<'_> {
                 ..Objective::plain(at(pos, zone), text.clone(), 0.0)
             };
             Objective {
-                alts: alternatives(objects, &pos, &quest.anchor, count, self.params.objective_alternatives)
+                alts: alternatives(objects, &pos, count, self.params.objective_alternatives)
                     .into_iter()
                     .map(|(p, z)| loot(p, z))
                     .collect(),
@@ -155,16 +155,10 @@ impl QuestBuilder<'_> {
                 .collect();
             let first = Objective { credit, ..first };
             Objective {
-                alts: alternatives(
-                    &places.mobs,
-                    &pos,
-                    &quest.anchor,
-                    first.kills,
-                    self.params.objective_alternatives,
-                )
-                .into_iter()
-                .map(|(p, z)| farm(p, z))
-                .collect(),
+                alts: alternatives(&places.mobs, &pos, first.kills, self.params.objective_alternatives)
+                    .into_iter()
+                    .map(|(p, z)| farm(p, z))
+                    .collect(),
                 ..first
             }
         } else if let Some(handed) = self.handed_by(quest.row.id, target, &places) {
