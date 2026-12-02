@@ -43,9 +43,21 @@ impl QuestBuilder<'_> {
         text: Option<String>,
         amount: Option<f64>,
     ) -> Result<Option<Objective>, Skip> {
-        let in_given_bag =
-            |bag: i64| (self.sources.item_origins.get(&target)).is_some_and(|o| o.contains(&(SourceKind::Item, bag)));
-        if quest.row.source_item.is_some_and(|s| s == target || in_given_bag(s)) {
+        let name = self.sources.entities.name(EntityKind::Item, target);
+        let count =
+            amount.unwrap_or_else(|| count_for(&quest.requirements, &name).unwrap_or(self.params.default_item_count));
+        let places = self.item_places(quest, target, count);
+        // The quest's own source item is carried from the accept on, not collected -- but the
+        // sources also name the item a quest collects there, and one that mobs or objects drop is
+        // collected like any other (a Forever quest looting its quest item: the column would
+        // otherwise make it free).
+        let carried = {
+            let in_given_bag = |bag: i64| {
+                (self.sources.item_origins.get(&target)).is_some_and(|o| o.contains(&(SourceKind::Item, bag)))
+            };
+            quest.row.source_item.is_some_and(|s| s == target || in_given_bag(s))
+        };
+        if carried && places.mobs.is_empty() && places.objects.is_empty() {
             return Ok(None); // given when accepting, or in the bag given then (Call of Fire's satchel)
         }
         // A warlock makes its Soul Shards by draining the creatures it kills (the sources only
@@ -56,10 +68,6 @@ impl QuestBuilder<'_> {
         if self.bag_quest(quest.row.id, target).is_some() {
             return Ok(None); // in the bag another quest gives, held in the log (`Quest::pre_held`)
         }
-        let name = self.sources.entities.name(EntityKind::Item, target);
-        let count =
-            amount.unwrap_or_else(|| count_for(&quest.requirements, &name).unwrap_or(self.params.default_item_count));
-        let places = self.item_places(quest, target, count);
         let text = text.unwrap_or_else(|| format!("{name} x{count}"));
         let at = |pos, zone| Loc {
             pos,

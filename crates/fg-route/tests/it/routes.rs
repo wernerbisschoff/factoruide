@@ -2735,6 +2735,28 @@ fn objective_is_done_at_its_best_place() {
     assert_eq!(done_at(&p), 900.0, "the weaker mobs, further away");
 }
 
+/// The sources name a quest's own item as its source item (WoW Forever's Zephras quests, which
+/// loot the item from mobs): an item that mobs or objects drop is still collected, not carried,
+/// while one with no source anywhere is the bag it hands over on accepting.
+#[test]
+fn a_quest_collecting_its_source_item_keeps_its_objective() {
+    let conn = Fixture::new(Edition::Classic)
+        .file("classic_northshire")
+        .file("forever_source_item")
+        .open();
+    let p = prepare_in(&conn, "human", "warrior", 10, &[], None);
+    let objectives = |id: i64| {
+        let at = quest(&p, id).unwrap_or_else(|| panic!("quest {id} not in the model"));
+        p.model.quests[at as usize].objectives.len()
+    };
+    assert_eq!(
+        objectives(90301),
+        1,
+        "the mobs drop the item: it is collected, not carried"
+    );
+    assert_eq!(objectives(90302), 0, "no source for it: carried already");
+}
+
 /// In a group, the class quests required of each class are required, not only the
 /// character's: a warrior leveling with a warlock goes for the felsteed.
 #[test]
