@@ -25,12 +25,10 @@ impl Simulator<'_> {
             return place;
         }
         let open = self.trips().open_links(s);
-        let mut best = (f64::INFINITY, o);
+        let mut cheapest = (f64::INFINITY, o);
+        let mut busiest = (0, 0.0, o);
         for place in std::iter::once(o).chain(&o.alts) {
             let there = self.spot_work(s, quest, k, place);
-            if there >= best.0 {
-                continue;
-            }
             // On to the route's next stop when it is known, else to the quest's turn-in.
             let after = match &s.next {
                 Some(next) => self.trips().at(s).leg(&place.loc.pos, next, s.level, s.known, open).0,
@@ -41,11 +39,20 @@ impl Simulator<'_> {
                     .fold(f64::INFINITY, f64::min),
             };
             let cost = there + after + self.trips().fastest(s, &place.loc.pos).0;
-            if cost < best.0 {
-                best = (cost, place);
+            if cost < cheapest.0 {
+                cheapest = (cost, place);
+            }
+            if place.spawns > busiest.0 {
+                busiest = (place.spawns, cost, place);
             }
         }
-        best.1
+        // The place with the most mobs when it costs a little more: the wait for respawns is
+        // short in the model, while walking between thin ones is not (`spot_slack`).
+        if busiest.1 <= cheapest.0 + self.params.spot_slack {
+            busiest.2
+        } else {
+            cheapest.1
+        }
     }
 
     /// Which place of objective `k` of `quest` is at `pos` (0: its own, then its `alts`).
