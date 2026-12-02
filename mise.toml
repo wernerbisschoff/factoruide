@@ -42,6 +42,10 @@ run = "sh scripts/measure.sh"
 description = "Sample guides for review: 5-level windows plus the whole run (scripts/segments.sh)"
 run = "sh scripts/segments.sh"
 
+[tasks.ab]
+description = "Compare two fg binaries on one plan, interleaved (scripts/ab.py A B)"
+run = "uv run --python 3.12 python scripts/ab.py"
+
 [tasks."bench:route"]
 description = "The quality scoreboard: whole generations at fixed seeds, plan totals and wall time"
 run = "cargo bench -p fg-route --bench route --"
