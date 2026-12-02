@@ -41,7 +41,15 @@ Speed, planner, real Forever data (`skyborne_horde hunter` 1 to 25):
 - Rejected, all measured: a memo for the training check, a memo for the taxi `nearest` scan, a memo
   for `World::bridge` (4 of 106 calls repeat), weighted and bound-seeded A*, a larger memo cap, a
   shared trip store across race threads, swap polish at the end (0.8 % better routes for twice the
-  wall).
+  wall), a thread count other than the default 8 (12 threads is 7.7 % slower, 6 threads 4.5 % slower,
+  both separated, on 16 cores), and reusing a mutant's parent route to build it (`race.rs` caches the
+  parent's stops, `construct.rs` resumes `greedy_zones` from the state before the detour's zone
+  change): the plan changed because the construction's state is not the stops replayed, so the
+  resume is not the same construction.
+- Profile-guided optimisation is not available on this toolchain: `-Cprofile-generate` fails to
+  build even `vcpkg` with E0463, "can't find crate for `profiler_builtins`".
+- Race mutants are 224 of the 256 constructions a plan makes (`race_mutants`), and `race_mutants=0`
+  is 11.5 % faster for plans 1.2 % worse (15h13 to 15h24): they earn their share.
 
 Quality, same data:
 
