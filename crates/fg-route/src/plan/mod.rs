@@ -28,6 +28,7 @@ mod acceptance;
 mod alns;
 mod availability;
 mod camp;
+mod checks;
 mod combat;
 mod construct;
 mod edit;

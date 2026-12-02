@@ -184,6 +184,9 @@ pub(crate) fn plan_prepared(
     let best = planner.route_escorts(best);
     planner.validate_required(&best)?;
     let route = export::build(&planner, &prepared.profile, &best);
+    for note in planner.complaint_notes(&best, 3) {
+        prepared.notes.push(note);
+    }
     for missing in planner.missing_class_quests(&best) {
         prepared.notes.push(format!("required quest not planned: {missing}"));
     }
