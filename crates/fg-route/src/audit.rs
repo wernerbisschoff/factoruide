@@ -36,6 +36,11 @@ pub const CHECKS: &[Check] = &[
         error: true,
     },
     Check {
+        name: "drop-rates",
+        what: "drop rates given as percentages (a rate above 1): the importer reads them as percents, and the source data should be a fraction like the other rows",
+        error: false,
+    },
+    Check {
         name: "class-quests",
         what: "class quests every guide of the class must include (class_quests.toml) that the \
                planner leaves out for a race of that class: their place, a prerequisite or the \
@@ -318,6 +323,11 @@ pub fn audit(
 ) -> Result<Vec<Finding>> {
     let on = |name: &str| checks.is_empty() || checks.iter().any(|c| c == name);
     let mut found: BTreeMap<(&'static str, String), Finding> = BTreeMap::new();
+    let drop_rates = if on("drop-rates") {
+        chance_above_one(conn)?
+    } else {
+        Vec::new()
+    };
     let source_items = if on("source-items") {
         quest_source_items(conn)?
     } else {
@@ -497,6 +507,9 @@ pub fn audit(
         }
         if on("rare-rewards") {
             rare.found(&prepared.model).into_iter().for_each(&mut add);
+        }
+        if on("drop-rates") {
+            drop_rates.iter().cloned().for_each(&mut add);
         }
         if on("source-items") {
             uncovered_source_items(&prepared.model, &source_items)
@@ -1108,6 +1121,37 @@ fn quest_source_items(conn: &Connection) -> Result<HashMap<i64, SourceItems>> {
             assembled,
         });
         e.items.push((item, name, found));
+    }
+    Ok(out)
+}
+
+/// Rates above 1 in the item source table: a rate is a fraction, so those rows are percentages
+/// (the importer divides them by 100) and the data should say so the same way as the rest.
+fn chance_above_one(conn: &Connection) -> Result<Vec<Finding>> {
+    let mut stmt = conn.prepare(
+        "SELECT s.item_id, s.from_type, s.from_id, s.chance, coalesce(i.name, '')
+         FROM m_item_source s LEFT JOIN m_item i ON i.id = s.item_id
+         WHERE s.chance > 1.0 ORDER BY s.chance DESC",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        Ok((
+            r.get::<_, i64>(0)?,
+            r.get::<_, String>(1)?,
+            r.get::<_, i64>(2)?,
+            r.get::<_, f64>(3)?,
+            r.get::<_, String>(4)?,
+        ))
+    })?;
+    let mut out = Vec::new();
+    for row in rows {
+        let (item, from, id, chance, name) = row?;
+        out.push(Finding {
+            check: "drop-rates",
+            key: format!("item {item} from {from} {id}"),
+            detail: format!("{name} ({item}) drops from {from} {id} at {chance}: a percentage, not a rate"),
+            races: Vec::new(),
+            npcs: Vec::new(),
+        });
     }
     Ok(out)
 }
