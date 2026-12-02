@@ -22,7 +22,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def plan(binary, args, routes):
+def plan(binary, args, routes, params):
     """One run: wall seconds, the planner's plan line, and the route's fingerprint."""
     cmd = [
         binary,
@@ -42,7 +42,7 @@ def plan(binary, args, routes):
         "--name",
         "ab",
     ]
-    for param in args.param:
+    for param in params:
         cmd += ["--param", param]
     start = time.perf_counter()
     done = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
@@ -93,6 +93,13 @@ def main():
         help="planner parameter, given to both sides",
     )
     parser.add_argument(
+        "--param-b",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="planner parameter given to the B side alone (a knob sweep)",
+    )
+    parser.add_argument(
         "--plan-may-differ",
         action="store_true",
         help="a change meant to alter the guide: compare wall time only",
@@ -107,7 +114,8 @@ def main():
     failures = 0
     for round_ in range(args.runs):
         for name, binary, walls in (("a", args.a, a_walls), ("b", args.b, b_walls)):
-            wall, line, digest, code = plan(binary, args, routes)
+            params = args.param + (args.param_b if name == "b" else [])
+            wall, line, digest, code = plan(binary, args, routes, params)
             walls.append(wall)
             plans[name].add(line)
             digests[name].add(digest)
