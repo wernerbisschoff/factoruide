@@ -116,7 +116,17 @@ impl Planner<'_> {
                 return None;
             }
         }
-        let total = self.sim().finish(&mut s, trace);
+        let total = self.sim().finish(&mut s, trace.as_deref_mut());
+        if let Some(trace) = trace {
+            // A kill's saving for the objectives done with it is banked at the stop that
+            // credits it, after the stop that did the killing: the guide's clock, which only
+            // goes on, holds the time it had before.
+            let mut last = f64::NEG_INFINITY;
+            for t in trace.iter_mut() {
+                last = t.time.max(last);
+                t.time = last;
+            }
+        }
         if s.completion_error.is_some() {
             return None;
         }

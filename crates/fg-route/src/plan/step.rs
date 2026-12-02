@@ -1177,13 +1177,18 @@ impl Simulator<'_> {
     }
 }
 
-/// Appends the events of a replay to its trace, when one is kept.
+/// Appends the events of a replay to its trace, when one is kept. The clock only goes on: a kill's
+/// saving for the objectives done with it is banked at the stop that credits it, which can be
+/// after the stop that did the killing, and a guide reads its clock as it goes.
 pub(crate) fn recorder<'t>(trace: &'t mut Option<&mut Vec<Timed>>) -> impl FnMut(&State, Event) + 't {
+    let mut last = f64::NEG_INFINITY;
     move |s: &State, event: Event| {
         if let Some(t) = trace.as_deref_mut() {
+            let time = s.time.max(last);
+            last = time;
             t.push(Timed {
                 event,
-                time: s.time,
+                time,
                 level: s.level,
                 xp: s.xp,
                 power: s.level as f64 + s.bonus,

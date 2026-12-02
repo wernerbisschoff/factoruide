@@ -1750,3 +1750,24 @@ fn a_return_to_a_place_is_merged_into_the_visit_before() {
     assert_eq!(merged, stops(&[(0, a), (1, a), (2, a), (1, t), (2, t), (0, o), (0, t)]));
     assert!(cost < planner.simulate(&route, None).unwrap());
 }
+
+/// A kill's saving for the objectives done with it is banked at the stop that credits it, after
+/// the stop that did the killing: the trace's clock only goes on, so a guide reads as it goes.
+#[test]
+fn a_banked_saving_never_turns_the_clock_back() {
+    let p = quests_at_start(1);
+    let planner = planner(&p);
+    let sim = planner.sim();
+    let mut s = sim.initial_state();
+    let mut trace = Vec::new();
+    let mut sink = Some(&mut trace);
+    let mut record = super::step::recorder(&mut sink);
+    let event = super::state::Event::Abandon { quest: 0 };
+    s.time = 100.0;
+    record(&s, event.clone());
+    s.time = 90.0;
+    record(&s, event);
+    drop(record);
+    let times: Vec<f64> = trace.iter().map(|t| t.time).collect();
+    assert_eq!(times, vec![100.0, 100.0], "the clock went back");
+}
