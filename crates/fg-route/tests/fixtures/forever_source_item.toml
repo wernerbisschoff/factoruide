@@ -1,0 +1,42 @@
+[[npc]]
+id = 90300
+name = "Peltskinner"
+level = 6
+faction = 14
+at = [{ zone = 12, x = 48.9, y = 40.3 }, { zone = 12, x = 49.0, y = 40.0 }, { zone = 12, x = 48.8, y = 40.1 }]
+
+[[item]]
+id = 90310
+name = "Quest Pelt"
+class = 12
+drops = [{ npc = 90300, chance = 1.0 }]
+
+[[item]]
+id = 90311
+name = "Whistle"
+class = 12
+drops = []
+
+[[quest]]
+id = 90301
+name = "Pelts from the mobs"
+level = 6
+races_mask = 77
+zone = 12
+xp = 300
+source_item = 90310
+starts = [{ npc = 197 }]
+ends = [{ npc = 197 }]
+objectives = [{ item = 90310, amount = 10 }]
+
+[[quest]]
+id = 90302
+name = "The whistle it hands over"
+level = 6
+races_mask = 77
+zone = 12
+xp = 300
+source_item = 90311
+starts = [{ npc = 197 }]
+ends = [{ npc = 197 }]
+objectives = [{ item = 90311, amount = 1 }]
