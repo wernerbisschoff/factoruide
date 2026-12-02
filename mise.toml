@@ -38,6 +38,10 @@ run = "sh scripts/route-compare.sh"
 description = "Paired A/B of plan quality (scripts/measure.sh; FG_EDITION=forever for our data)"
 run = "sh scripts/measure.sh"
 
+[tasks.samples]
+description = "Sample guides for review: 5-level windows plus the whole run (scripts/segments.sh)"
+run = "sh scripts/segments.sh"
+
 [tasks."bench:route"]
 description = "The quality scoreboard: whole generations at fixed seeds, plan totals and wall time"
 run = "cargo bench -p fg-route --bench route --"
