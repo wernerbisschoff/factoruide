@@ -150,6 +150,8 @@ pub struct Params {
     pub qualify_tries: f64,
     /// ...and at least this many (times `effort`): on a short guide, a few tries per stop leave
     /// the routes on the steep start of their improvement, where the race ranks them by chance.
+    /// The per-stop term only passes it above 1800 stops, so on a leveling guide this is the
+    /// whole of the race's short improvement, and it is half the plan's work (measured).
     pub qualify_min_tries: f64,
     /// Tries of each search in a round, per stop of its route (times `effort`). After each round
     /// the better half of the routes goes on, each with twice the searches. 0: no rounds, all the
@@ -576,7 +578,7 @@ impl Default for Params {
             dungeon_quest_weight: 0.3,
             candidates: 32,
             qualify_tries: 16.5,
-            qualify_min_tries: 30_000.0,
+            qualify_min_tries: 15_000.0,
             round_tries: 0.0,
             final_routes: 1,
             final_tries: 195.0,

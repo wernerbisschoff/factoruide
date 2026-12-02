@@ -42,6 +42,8 @@ def plan(binary, args, routes):
         "--name",
         "ab",
     ]
+    for param in args.param:
+        cmd += ["--param", param]
     start = time.perf_counter()
     done = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
     wall = time.perf_counter() - start
@@ -83,6 +85,18 @@ def main():
     parser.add_argument("--class", dest="class_", default="hunter")
     parser.add_argument("--to-level", type=int, default=25)
     parser.add_argument("--effort", type=int, default=0)
+    parser.add_argument(
+        "--param",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="planner parameter, given to both sides",
+    )
+    parser.add_argument(
+        "--plan-may-differ",
+        action="store_true",
+        help="a change meant to alter the guide: compare wall time only",
+    )
     args = parser.parse_args()
 
     routes = ".scratch/ab-routes"
@@ -106,19 +120,24 @@ def main():
     delta = statistics.median(b_walls) - statistics.median(a_walls)
     spread = max(max(a_walls) - min(a_walls), max(b_walls) - min(b_walls))
     print(
-        "B - A median: %+.2fs (%+.1f%%), larger within-side spread %.2fs: %s"
-        % (
-            delta,
-            100.0 * delta / statistics.median(a_walls),
-            spread,
-            "INSIDE NOISE" if abs(delta) <= spread else "OUTSIDE NOISE",
-        )
+        "B - A median: %+.2fs (%+.1f%%), larger within-side spread %.2fs"
+        % (delta, 100.0 * delta / statistics.median(a_walls), spread)
     )
+    if all(b < a for b in b_walls for a in a_walls) or all(
+        b > a for b in b_walls for a in a_walls
+    ):
+        print("verdict: separated, every run of one side beats every run of the other")
+    elif abs(delta) <= spread:
+        print("verdict: inside the noise, the sides cannot be told apart")
+    else:
+        print("verdict: overlapping, the medians differ by more than the spread")
     print("plans A:", sorted(plans["a"]))
     print("plans B:", sorted(plans["b"]), "| same plan:", plans["a"] == plans["b"])
     print("routes  A:", sorted(digests["a"]), "B:", sorted(digests["b"]))
     if failures:
         print("failures:", failures)
+    if args.plan_may_differ:
+        return 1 if failures else 0
     return 1 if failures or plans["a"] != plans["b"] or digests["a"] != digests["b"] else 0
 
 

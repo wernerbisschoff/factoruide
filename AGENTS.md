@@ -33,6 +33,11 @@ Speed, planner, real Forever data (`skyborne_horde hunter` 1 to 25):
   4.42 s for 10 000 tries, same route. See `crates/fg-route/benches/search.rs` for the harness.
 - `eval_window` 150 to 30 (`params.rs`): single thread 3.90 s to 3.42 s, eight threads 5.09 s to
   4.45 s, plans unchanged within the seed spread.
+- The race's short improvement is half the generation (`qualify_min_tries`): 30 000 to 15 000 tries
+  a candidate, 27.7 s to 25.7 s for a 1-25 plan, every run of the five faster (separated), plan totals
+  over seeds 42/43/44 unchanged within the seed spread (15h27.3 to 15h28.7). Compare with
+  `mise run ab -- <old binary> <new binary> --effort 1`; the per-stop term never passes the floor
+  below 1800 stops, so on a leveling guide that floor is the whole race.
 - Rejected, all measured: a memo for the training check, a memo for the taxi `nearest` scan, a memo
   for `World::bridge` (4 of 106 calls repeat), weighted and bound-seeded A*, a larger memo cap, a
   shared trip store across race threads, swap polish at the end (0.8 % better routes for twice the
