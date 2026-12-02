@@ -1,0 +1,21 @@
+# The environment the app and the checks need: `mise install`, then `mise run dev`.
+#
+# Rust is deliberately not a tool here: rust-toolchain.toml pins the 1.99.0 toolchain through
+# rustup, and the Windows build needs a GNU host (`rustup override set 1.99.0-x86_64-pc-windows-gnu`)
+# that mise's rustup-backed rust plugin cannot express. Cargo is only put on PATH (rustup's
+# installer leaves it off it on Windows). The rest of a Windows build (mingw64 on PATH,
+# CC=x86_64-w64-mingw32-gcc) is per machine: .mise.local.toml, which git ignores.
+
+[tools]
+node = "22"
+
+[env]
+_.path = ["~/.cargo/bin"]
+
+[tasks.dev]
+description = "The desktop app, with hot reload (Vite + Tauri)"
+run = "npm --prefix app run tauri dev"
+
+[tasks.check]
+description = "The checks to run before pushing (scripts/check.sh; skips the tools this machine lacks)"
+run = "sh scripts/check.sh"

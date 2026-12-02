@@ -22,3 +22,5 @@ debug/
 /web/dist/
 /app/src/web/fg_web.wasm
 /addon/Factoruide_Data/
+# The machine-specific half of mise.toml (mingw64 on PATH, CC).
+/.mise.local.toml
