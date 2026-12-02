@@ -10,14 +10,16 @@
 # `compare` prints, for each pair, the play time of BASE, of OTHER and the difference, then the
 # mean difference and its standard error (a gain is real when it is well over twice the error).
 # `race` tells how soon the race ranking settles (see below).
-# FG_STARTS ("race:class ...") and FG_SEEDS ("1000 2000 ...") change the six classic starts and
-# the four seeds; seeds are far apart, candidate k of seed s has seed s + k.
+# FG_STARTS ("race:class ..."), FG_SEEDS ("1000 2000 ...") and FG_EDITION ("classic", "forever")
+# change the six classic starts, the four seeds and the data; seeds are far apart, candidate k of
+# seed s has seed s + k.
 set -eu
 cd "$(dirname "$0")/.."
 
 root=${FG_MEASURE:-/tmp/fg-measure}
 starts=${FG_STARTS:-"orc:warlock human:mage dwarf:hunter nightelf:druid undead:priest tauren:warrior"}
 seeds=${FG_SEEDS:-"1000 2000 3000 4000"}
+edition=${FG_EDITION:-classic}
 
 usage() {
     sed -n '4,6p' "$0" | cut -c3- >&2
@@ -55,14 +57,14 @@ run() {
             echo "$start $seed"
         done
     done | xargs -P "$jobs" -L 1 sh -c '
-        dir=$1 effort=$2 to=$3 params=$4 start=$5 seed=$6
+        dir=$1 effort=$2 to=$3 params=$4 edition=$5 start=$6 seed=$7
         id=$(echo "$start" | tr : -)-$seed
         [ -f "$dir/$id.json" ] && exit 0
         work=$dir/.$id
         mkdir -p "$work"
         began=$(date +%s)
         # shellcheck disable=SC2086
-        if FG_RACE_LOG=1 "$dir/fg" --edition classic --routes "$work" --addon-dir "$work" \
+        if FG_RACE_LOG=1 "$dir/fg" --edition "$edition" --routes "$work" --addon-dir "$work" \
             route --race "${start%%:*}" --class "${start#*:}" --to-level "$to" --effort "$effort" \
             --param "seed=$seed" $params --name r >"$dir/$id.log" 2>&1; then
             echo "elapsed $(($(date +%s) - began)) s" >>"$dir/$id.log"
@@ -72,7 +74,7 @@ run() {
         else
             echo "$id failed (see $dir/$id.log)" >&2
         fi
-    ' sh "$dir" "$effort" "$to" "$params"
+    ' sh "$dir" "$effort" "$to" "$params" "$edition"
 }
 
 compare() {

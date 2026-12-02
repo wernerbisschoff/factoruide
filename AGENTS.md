@@ -1,0 +1,77 @@
+# Agent notes for this fork
+
+Upstream's `ARCHITECTURE.md` says how the planner is built. This file says how to change it here
+without breaking the guides, and what has already been measured so nobody re-measures it.
+
+The repo is a fork of `brouznouf/factoruide`, used to optimise the planner's plans on WoW Forever
+data. The `origin` remote is upstream; `fork` is ours. Read `CHANGELOG.md` and `crates/fg-route/src/params.rs`
+before touching behaviour: nearly every knob is a parameter with a doc comment.
+
+## The loop
+
+Every change to the planner or the data goes through these, cheapest first, and the numbers are the
+point of the repo: a green test suite says nothing about whether the guides got better.
+
+| Step | Command | What it answers |
+| --- | --- | --- |
+| 1 | `mise run verify:quick` | fmt, clippy (all targets), the crate tests, the addon suite. Minutes. |
+| 2 | `mise run routes base`, then after the edit `mise run routes` | Did the guides move, step by step? |
+| 3 | `mise run measure run <label> --to-level 25`, then `mise run measure compare <a> <b>` | Are the plans better or worse? Paired, same seeds, with a standard error. |
+| 4 | `mise run bench:route -- 25 3` | Plan totals and wall time for whole generations. |
+| 5 | `mise run check` | The pre-push run: release tests, frontend build and tests, cargo deny, stylua, shellcheck. |
+
+`scripts/route-compare.sh` and `scripts/measure.sh` take their shape from the environment:
+`FG_PANEL="edition:race:class ..."` with `FG_TO_LEVEL` for the first, `FG_EDITION`,
+`FG_STARTS="race:class ..."`, `FG_SEEDS` for the second. Both are deterministic: the search is
+seeded, so two runs of the same build give the same plan.
+
+## What has been measured (do not redo)
+
+Speed, planner, real Forever data (`skyborne_horde hunter` 1 to 25):
+
+- A terrain tile's crossings out of its gates are cached (`terrain/gates.rs`, `Crossings`): 5.11 s to
+  4.42 s for 10 000 tries, same route. See `crates/fg-route/benches/search.rs` for the harness.
+- `eval_window` 150 to 30 (`params.rs`): single thread 3.90 s to 3.42 s, eight threads 5.09 s to
+  4.45 s, plans unchanged within the seed spread.
+- Rejected, all measured: a memo for the training check, a memo for the taxi `nearest` scan, a memo
+  for `World::bridge` (4 of 106 calls repeat), weighted and bound-seeded A*, a larger memo cap, a
+  shared trip store across race threads, swap polish at the end (0.8 % better routes for twice the
+  wall).
+
+Quality, same data:
+
+- More search keeps paying: 10 000 tries to 40 000 tries is 2.3 % better plans (five seeds, better on
+  all five), so speed buys quality. `--effort` is the knob, and effort 0 (construction only) is
+  16 hours against 15 for effort 1.
+- Annealing (`anneal`), late acceptance (`lahc`) and other `alns` probabilities were all inside or
+  below the seed spread. Do not reach for them without `measure.sh` on at least five seeds.
+
+## Rules the code enforces
+
+- `construction = Greedy` is the only construction that plans dungeon runs (`regions.rs` never calls
+  `dungeon_ready`, and a forced dungeon is dropped without a note). The app's default is greedy; keep
+  it that way unless the region planner learns dungeons.
+- Guide output is the product. A changed step order or time is a reviewable change, not a regression:
+  judge `mise run routes` output, do not wave it through.
+- A quest's data fixes go in `overrides/` (`overrides/database/<edition>/*.toml` is read by a
+  database builder that is not in this repo, so a fix needs the unpacked `data/<edition>.sqlite` to
+  be tested, then written back as TOML for whoever builds the database).
+- The planner's own data problems are found by `fg audit`, which fails on anything not listed in
+  `overrides/audit.toml`.
+
+## Scratch code
+
+Harnesses that are not for upstream live in `crates/*/examples/` and `.scratch/`; both are excluded in
+`.git/info/exclude`. They still have to compile and pass clippy, because `verify:quick` lints every
+target. Measured numbers and their conclusions belong in this file, not in the scratch code.
+
+## Machine
+
+Windows without an admin account: no MSVC, no `samply` (it needs elevation). The build uses the GNU
+host (`rustup override set 1.99.0-x86_64-pc-windows-gnu` per worktree) with mingw64 on `PATH` and
+`CC=x86_64-w64-mingw32-gcc`, both from `.mise.local.toml`. Python is `uv run --python 3.12 python`
+(bare `python` is the Windows Store alias). Never point a build at a path containing a space: winres
+and gcc both break on it.
+
+Parallel work uses worktrees (`git worktree add ../fg-<topic> -b <branch>`), each with its own
+`rustup override`. `.scratch/BRANCHES.md` lists the branches and what each one carries.

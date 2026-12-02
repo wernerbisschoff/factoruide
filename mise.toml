@@ -8,6 +8,8 @@
 
 [tools]
 node = "22"
+# scripts/measure.sh reads a plan's JSON with jq.
+jq = "1"
 
 [env]
 _.path = ["~/.cargo/bin"]
@@ -19,3 +21,27 @@ run = "npm --prefix app run tauri dev"
 [tasks.check]
 description = "The checks to run before pushing (scripts/check.sh; skips the tools this machine lacks)"
 run = "sh scripts/check.sh"
+
+# The inner loop, for while a change is still being written: minutes, no network, no release build.
+[tasks."verify:quick"]
+description = "Format, lint and test Rust, plus the addon suite (the fast inner loop)"
+run = "sh scripts/verify-quick.sh"
+
+# Did the change move the guides? The panel of starts is planned at effort 0, so this is quick, and
+# any difference in steps or times is a difference in what the player is told to do.
+[tasks.routes]
+description = "Did a planner or data change move the guides: 'routes base' before the edit, 'routes' after"
+run = "sh scripts/route-compare.sh"
+
+# Did the change make the plans better or worse? Paired, same seeds, standard error printed.
+[tasks.measure]
+description = "Paired A/B of plan quality (scripts/measure.sh; FG_EDITION=forever for our data)"
+run = "sh scripts/measure.sh"
+
+[tasks."bench:route"]
+description = "The quality scoreboard: whole generations at fixed seeds, plan totals and wall time"
+run = "cargo bench -p fg-route --bench route --"
+
+[tasks."bench:search"]
+description = "The speed microbenchmark: improve_while on a synthetic world"
+run = "cargo bench -p fg-route --bench search --"
