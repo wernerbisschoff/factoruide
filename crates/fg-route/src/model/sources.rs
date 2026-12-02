@@ -643,6 +643,10 @@ fn read_item_origins(
             _ => chance,
         };
         if let Some(c) = chance {
+            // A rate is a fraction: a few rows of the column hold a percentage instead (13 Worn
+            // Dragonscale, the Bristleback tusks), and one above 1 would price a kill as more
+            // than one drop.
+            let c = if c > 1.0 { c / 100.0 } else { c };
             drop_chance.insert((i, id), c);
         }
         item_sources.entry(i).or_default().push((from, id));
