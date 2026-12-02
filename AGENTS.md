@@ -75,3 +75,7 @@ and gcc both break on it.
 
 Parallel work uses worktrees (`git worktree add ../fg-<topic> -b <branch>`), each with its own
 `rustup override`. `.scratch/BRANCHES.md` lists the branches and what each one carries.
+
+mise runs a task's `run` line without a shell: `${VAR:-default}` stays literal, and arguments given
+after the task name are appended to the line (a bench task therefore ends with `--`). Anything with
+a conditional belongs in `scripts/*.sh`, which the task calls as `sh scripts/x.sh`.
