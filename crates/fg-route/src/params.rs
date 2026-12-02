@@ -219,6 +219,10 @@ pub struct Params {
     /// current route (its time at the same XP); only the moves the estimate keeps are replayed
     /// to the end (0 = every move replayed to the end).
     pub eval_window: usize,
+    /// Seconds a place of an objective may cost more than the cheapest one for the place with
+    /// more spawns to be taken instead (the wait for respawns is short in the model, the player
+    /// hunting a busy spot is not).
+    pub spot_slack: f64,
     /// Quest sorts (negative zoneOrSort) never planned: holidays, professions, events...
     pub excluded_sorts: Vec<i64>,
     /// Quests never planned (manual exceptions).
@@ -596,6 +600,7 @@ impl Default for Params {
             alns: 0.25,
             lahc: 0,
             eval_window: 150,
+            spot_slack: 60.0,
             excluded_sorts: vec![
                 22, 24, 101, 121, 181, 182, 201, 221, 264, 284, 304, 324, 344, 364, 365, 366, 367, 368, 369, 641, 644,
             ],
@@ -646,7 +651,7 @@ impl Default for Params {
             grind_over_weight: 4.0,
             gather_overlap: 0.4,
             gather_radius: 150.0,
-            objective_alternatives: 2,
+            objective_alternatives: 3,
             allow_grind: true,
             keep_gray: false,
             flight_weight: 1.0,

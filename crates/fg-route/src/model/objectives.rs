@@ -506,7 +506,7 @@ impl QuestBuilder<'_> {
             ..Objective::plain(loc(pos, zone), String::new(), 0.0)
         };
         Ok(Objective {
-            alts: alternatives(&points, &pos, &quest.anchor, kills, self.params.objective_alternatives)
+            alts: alternatives(&points, &pos, kills, self.params.objective_alternatives)
                 .into_iter()
                 .map(|(p, z)| at(p, z))
                 .collect(),
@@ -598,7 +598,7 @@ impl QuestBuilder<'_> {
             }
         };
         Ok(Objective {
-            alts: alternatives(&points, &pos, &quest.anchor, uses, self.params.objective_alternatives)
+            alts: alternatives(&points, &pos, uses, self.params.objective_alternatives)
                 .into_iter()
                 .map(|(p, z)| at(p, z))
                 .collect(),
