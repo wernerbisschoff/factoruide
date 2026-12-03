@@ -1125,13 +1125,14 @@ fn quest_source_items(conn: &Connection) -> Result<HashMap<i64, SourceItems>> {
     Ok(out)
 }
 
-/// Rates above 1 in the item source table: a rate is a fraction, so those rows are percentages
-/// (the importer divides them by 100) and the data should say so the same way as the rest.
+/// Rates above 100: a rate is a fraction and a percentage is at most 100, so a larger number is a
+/// rate the import mangled. `sources.rs` reads one above 1 as a percentage, which covers the data
+/// that says `1.095238` for 1.1 %.
 fn chance_above_one(conn: &Connection) -> Result<Vec<Finding>> {
     let mut stmt = conn.prepare(
         "SELECT s.item_id, s.from_type, s.from_id, s.chance, coalesce(i.name, '')
          FROM m_item_source s LEFT JOIN m_item i ON i.id = s.item_id
-         WHERE s.chance > 1.0 ORDER BY s.chance DESC",
+         WHERE s.chance > 100.0 ORDER BY s.chance DESC",
     )?;
     let rows = stmt.query_map([], |r| {
         Ok((
