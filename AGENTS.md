@@ -58,6 +58,15 @@ Quality, same data:
   16 hours against 15 for effort 1.
 - Annealing (`anneal`), late acceptance (`lahc`) and other `alns` probabilities were all inside or
   below the seed spread. Do not reach for them without `measure.sh` on at least five seeds.
+- Annealing (`anneal`), late acceptance (`lahc`) and other `alns` probabilities were all inside or
+  below the seed spread. Do not reach for them without `measure.sh` on at least five seeds.
+- A group's fair-share weight (`group_sync_weight`) works but its price swings with the plan: at
+  five seeds and effort 1, weight 2 is free (+0.2 % and -0.9 % on a two and a three level window),
+  weight 5 halves the time spent apart for +2.8 % on the three level window and +21.7 % on the two
+  level one, and weight 10 adds nothing over 5.
+- A mate's walk to the group's first stop is small, so do not reorder the route for it: with a
+  25/26 pair, 12 minutes against the character's 6 at effort 1, and 7 against 6 for a mate parked
+  in another zone at effort 0.
 
 ## Rules the code enforces
 
