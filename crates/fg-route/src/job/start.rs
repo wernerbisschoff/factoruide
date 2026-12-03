@@ -371,7 +371,7 @@ pub(super) fn flight_bits(world: &World, ids: &[i64]) -> u128 {
 }
 
 /// World position of a map point.
-fn at(world: &World, p: MapPos) -> Option<(crate::world::Pos, i64)> {
+pub(super) fn at(world: &World, p: MapPos) -> Option<(crate::world::Pos, i64)> {
     let zone = world.zone_of_ui_map(p.map)?;
     Some((world.to_world(zone, p.x, p.y)?, zone))
 }

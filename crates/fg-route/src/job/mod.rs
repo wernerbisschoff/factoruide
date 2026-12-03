@@ -154,7 +154,24 @@ pub fn plan_interruptible(
     plan_prepared(prepared, req, progress, interrupt, walks).map(|(outcome, _)| outcome)
 }
 
-/// The guide of what `prepare` loaded (see `plan_interruptible`), with it back for the editor.
+/// The group's players and where each stands, for the meeting: empty alone, or when one of
+/// them has no recorded position (a trip from nowhere has no cost to compare).
+fn members_at(prepared: &Prepared, req: &PlanRequest) -> Vec<crate::plan::Player> {
+    (req.members(prepared.params.edition.rules()))
+        .iter()
+        .map(|m| {
+            let (pos, zone) = m.position.and_then(|p| start::at(&prepared.world, p))?;
+            Some(crate::plan::Player {
+                name: m.name.clone(),
+                level: m.level,
+                pos,
+                zone,
+            })
+        })
+        .collect::<Option<Vec<_>>>()
+        .unwrap_or_default()
+}
+
 pub(crate) fn plan_prepared(
     mut prepared: Prepared,
     req: &PlanRequest,
@@ -182,6 +199,17 @@ pub(crate) fn plan_prepared(
     let best = planner.tidy(&best).map_or(best, |(tidied, _)| tidied);
     let best = planner.route_together(best);
     let best = planner.route_escorts(best);
+    if let Some(meeting) = planner.meeting(&best, &members_at(&prepared, req)) {
+        let trips: Vec<String> = (meeting.each.iter())
+            .map(|(name, seconds)| format!("{name} {} min", (seconds / 60.0).round()))
+            .collect();
+        prepared.notes.push(format!(
+            "group meets for {} at step {:?}: {}",
+            meeting.place,
+            meeting.stop + 1,
+            trips.join(", ")
+        ));
+    }
     planner.validate_required(&best)?;
     let route = export::build(&planner, &prepared.profile, &best);
     for note in planner.complaint_notes(&best, 3) {

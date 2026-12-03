@@ -1120,6 +1120,62 @@ fn timed_quest_taken_once_strong_enough_for_its_objectives() {
     );
 }
 
+/// Where a group starts: three stops 1000 yards apart, the players at the two ends. Meeting at
+/// either end costs one of them the whole 2000 yards, meeting in the middle costs each 1000.
+#[test]
+fn a_group_meets_at_the_stop_that_costs_it_the_least_to_walk_to() {
+    let mut p = quests_at_start(3);
+    let start = p.model.start.pos;
+    for (k, q) in p.model.quests.iter_mut().enumerate() {
+        q.starts[0].pos.x = start.x + 1000.0 * k as f64;
+        q.ends[0].pos.x = start.x + 1000.0 * k as f64;
+    }
+    let planner = planner(&p);
+    let stop = |index| Stop {
+        index,
+        kind: Kind::Accept,
+    };
+    let route = [stop(0), stop(1), stop(2)];
+    let member = |name: &str, pos: crate::world::Pos| crate::plan::Player {
+        name: name.to_owned(),
+        level: 1,
+        pos,
+        zone: p.model.start.zone,
+    };
+    let here = member("here", start);
+    let there = member(
+        "there",
+        crate::world::Pos {
+            x: start.x + 2000.0,
+            ..start
+        },
+    );
+    let meeting = planner.meeting(&route, &[here, there]).expect("two players meet");
+    assert_eq!(meeting.stop, 1, "the middle stop costs the longest walk least");
+    assert_eq!(meeting.place, "quest 1");
+    assert_eq!(meeting.each.len(), 2);
+    assert!(meeting.each[0].1 > 0.0 && meeting.each[1].1 > 0.0);
+}
+
+/// Alone there is no meeting point to choose: a guide for one player starts where it stands.
+#[test]
+fn a_guide_for_one_player_has_no_meeting() {
+    let p = quests_at_start(1);
+    let planner = planner(&p);
+    let start = p.model.start.pos;
+    let route = [Stop {
+        index: 0,
+        kind: Kind::Accept,
+    }];
+    let alone = crate::plan::Player {
+        name: "alone".to_owned(),
+        level: 1,
+        pos: start,
+        zone: p.model.start.zone,
+    };
+    assert!(planner.meeting(&route, &[alone]).is_none());
+}
+
 /// Two players: quest 0 is still for both, quest 1 only for the character (the other did it).
 fn duo(xp: i64) -> Prepared {
     let mut p = quests_at_start(2);
