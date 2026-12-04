@@ -54,11 +54,10 @@ impl Planner<'_> {
             return Vec::new();
         };
         let places = self.places();
-        let steps = route
-            .iter()
-            .enumerate()
-            .map(|(k, &stop)| {
-                let state = &run.states[k];
+        // A run stops at the target level, so it has fewer states than the route has stops: the
+        // checks are for the stops the guide's player actually walks.
+        let steps = (route.iter().zip(&run.states))
+            .map(|(&stop, state)| {
                 let quest = if stop.is_quest() { stop.index } else { u32::MAX };
                 Step {
                     kind: stop.kind,
