@@ -131,6 +131,21 @@ fn planner(p: &Prepared) -> Planner<'_> {
     Planner::new(&p.model, &p.world, &p.params, &p.profile)
 }
 
+/// A route whose last stops are never walked (the character reaches the target level before them,
+/// as a guide that ends the level it starts in does) gets checks for the stops that ran, not for
+/// the whole route: a run keeps one state per stop it took.
+#[test]
+fn checks_are_for_the_stops_a_run_reached() {
+    let mut p = quests_at_start(2);
+    p.profile.to_level = p.profile.from_level;
+    let planner = planner(&p);
+    let route = [Stop::quest(0, Kind::Accept), Stop::quest(0, Kind::TurnIn)];
+    assert!(
+        planner.complaints(&route).is_empty(),
+        "nothing ran, so nothing to complain about"
+    );
+}
+
 /// Swapping two accepts leaves the same state after them but for a timed quest's deadline: the
 /// rest of the route is replayed (the quest is turned in in time now, it expired before).
 #[test]
