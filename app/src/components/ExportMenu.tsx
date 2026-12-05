@@ -71,6 +71,22 @@ export function ExportMenu({ guide, version, edition, prominent, onDone }: Guide
       .then((message) => onDone({ message }))
       .catch((e) => onDone({ error: String(e) }));
   const items = [
+    ...(IS_WEB
+      ? []
+      : [
+          {
+            label: t("Addon : écrire dans le jeu"),
+            hint: t(
+              "Écrit vos guides dans le dossier du jeu (Factoruide_Data, dont le .toc est refait) : cette version pour ce guide. Faites /reload en jeu."
+            ),
+            run: () =>
+              run(async () => {
+                await api.setInstalled(guide, version);
+                const n = await api.installAddon();
+                return t("Guides écrits dans le jeu : {n}. Faites /reload en jeu (redémarrez le jeu la première fois).", { n });
+              }),
+          },
+      ]),
     {
       label: t("Addon"),
       hint: t("Le texte à coller en jeu (/fg puis « Importer un guide… ») : le guide rejoint ceux de l'addon."),
