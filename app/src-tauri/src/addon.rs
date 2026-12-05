@@ -6,9 +6,9 @@
 )]
 
 use super::{
-    AppState, CmdError, CmdResult, DATA_ADDON, Edition, GUIDE_ADDON, GuideId, Host, Ordering, PROFILE_ADDON, Path,
-    Settings, State, WowProblem, addon_snapshot, embedded, err, game, job, loaded_files, overrides, read_send_record,
-    send_record_file, sent_lua, update_settings,
+    AppState, BTreeMap, CmdError, CmdResult, DATA_ADDON, Edition, GUIDE_ADDON, GuideId, Host, Ordering, PROFILE_ADDON,
+    Path, Settings, State, WowProblem, addon_snapshot, embedded, err, game, job, loaded_files, overrides,
+    read_send_record, send_record_file, sent_lua, update_settings,
 };
 
 /// The oldest addon this app works with (its .toc version): older ones are to be updated.
@@ -75,9 +75,9 @@ pub(crate) fn write_data(state: &AppState) -> CmdResult<usize> {
         state.now()?,
     )
     .map_err(err)?;
-    // A folder or a file the game does not load yet: it reads the .toc files when it starts.
+    // A folder the game never scanned: it reads a folder's .toc files when it starts.
     let after = loaded_files(&addons);
-    let restart = after.iter().any(|(toc, files)| before.get(toc) != Some(files));
+    let restart = appeared(&before, &after);
     state.restart_needed.store(restart, Ordering::Relaxed);
     // Only what was installed: the other settings may have changed meanwhile.
     let installed = addon_snapshot(&settings);
@@ -99,16 +99,17 @@ pub(crate) fn install_polestar(state: State<'_, AppState>) -> CmdResult<usize> {
         .into_iter()
         .map(|(route, _, _)| (job::slug(&route.name), route))
         .collect::<Vec<_>>();
-    let pack = settings
-        .addons_dir(Edition::Forever)
-        .join(fg_route::export::polestar::ADDON);
+    let addons = settings.addons_dir(Edition::Forever);
+    let before = loaded_files(&addons);
+    let pack = addons.join(fg_route::export::polestar::ADDON);
     let files = fg_route::export::polestar::pack(&guides, env!("CARGO_PKG_VERSION"));
     let _ = std::fs::remove_dir_all(&pack);
     std::fs::create_dir_all(&pack).map_err(err)?;
     for (name, content) in files {
         std::fs::write(pack.join(name), content).map_err(err)?;
     }
-    state.restart_needed.store(true, Ordering::Relaxed);
+    let restart = appeared(&before, &loaded_files(&addons));
+    state.restart_needed.store(restart, Ordering::Relaxed);
     Ok(guides.len())
 }
 
@@ -238,5 +239,50 @@ pub(crate) fn migrate_saved_variables(client: &Path) {
         {
             let _ = std::fs::rename(&single, dir.join("Factoruide.lua.migrated"));
         }
+    }
+}
+
+/// Whether this write put an addon folder in front of the game for the first time: it reads a
+/// folder's `.toc` files when it starts, so only a new folder needs the game restarted. A folder
+/// taken away needs nothing, and a file rewritten in a folder it already scanned is read at the
+/// next `/reload`.
+fn appeared(before: &BTreeMap<String, Vec<String>>, after: &BTreeMap<String, Vec<String>>) -> bool {
+    after.keys().any(|toc| !before.contains_key(toc))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn files(tocs: &[&str]) -> BTreeMap<String, Vec<String>> {
+        tocs.iter()
+            .map(|toc| ((*toc).to_owned(), vec!["Data.lua".to_owned()]))
+            .collect()
+    }
+
+    #[test]
+    fn only_a_folder_the_game_never_scanned_needs_a_restart() {
+        let touched = files(&["Factoruide_Profile/Factoruide_Profile.toc"]);
+        assert!(!appeared(&touched, &touched), "a rewritten file needs a /reload");
+        assert!(
+            appeared(
+                &touched,
+                &files(&[
+                    "Factoruide_Profile/Factoruide_Profile.toc",
+                    "Factoruide_Data/Factoruide_Data.toc"
+                ])
+            ),
+            "the data addon is new to a running game"
+        );
+        assert!(
+            !appeared(
+                &files(&[
+                    "Factoruide_Profile/Factoruide_Profile.toc",
+                    "Factoruide_Data/Factoruide_Data.toc"
+                ]),
+                &touched
+            ),
+            "an addon folder the app stopped writing is not worth a restart"
+        );
     }
 }
