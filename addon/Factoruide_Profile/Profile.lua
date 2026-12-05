@@ -114,13 +114,19 @@ local function UpdateBind(here)
     return true
 end
 
---- One part of the profile; when the game fails to give it (at logout some data may already be
---- gone), the previous value stays and the error is kept for debugging (`profile.errors`).
+--- One part of the profile; when the game fails to give it, the previous value stays and the error is
+--- kept for debugging (`profile.errors`). At logout the game answers empty what it no longer keeps
+--- (the done quests, the position), so a failure there is not recorded: the saved error would
+--- follow the character into every profile the app reads until the player's next save, which they
+--- have to trigger with /reload in game.
+local loggingOut = false
 local function Part(name, fn)
     local ok, value = pcall(fn)
     if ok then return value end
-    profile.errors = profile.errors or {}
-    profile.errors[name] = tostring(value)
+    if not loggingOut then
+        profile.errors = profile.errors or {}
+        profile.errors[name] = tostring(value)
+    end
     return profile[name]
 end
 
@@ -210,7 +216,11 @@ FG:On("PLAYER_LOGIN", function()
     C_Timer.NewTicker(60, function() FG:Try("profile", Profile.Snapshot, Profile, false) end)
 end)
 
-FG:On("PLAYER_LOGOUT", function() Profile:Snapshot() end)
+FG:On("PLAYER_LOGOUT", function()
+    loggingOut = true
+    Profile:Snapshot()
+    loggingOut = false
+end)
 
 -- Binding the hearthstone says so in the chat: the character stands next to the innkeeper.
 FG:On("CHAT_MSG_SYSTEM", function()

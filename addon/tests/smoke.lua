@@ -1654,6 +1654,28 @@ do
 end
 print("loading screen ok")
 
+-- At logout the game answers empty what it no longer keeps (the done quests, the position): the
+-- values of the last save stay, and nothing is recorded as an error, because that error would be
+-- saved and followed the character into every profile the app reads until its next /reload.
+do
+    local done, inventory = C_QuestLog.GetAllCompletedQuestIDs, GetInventoryItemID
+    FG.Profile:Snapshot()
+    assert(not profile.errors, "clean before the logout")
+    C_QuestLog.GetAllCompletedQuestIDs = function() return {} end
+    fire("PLAYER_LOGOUT")
+    assert(#profile.completed == 2, "the last save's done quests are kept")
+    assert(not profile.errors, "a logout answer is not an error to record")
+    -- A part failing while the player is in the game is still reported.
+    GetInventoryItemID = function() error("gone") end
+    FG.Profile:Snapshot()
+    assert(profile.errors.gear, "a live failure is still an error")
+    GetInventoryItemID = inventory
+    C_QuestLog.GetAllCompletedQuestIDs = done
+    FG.Profile:Snapshot()
+    assert(#profile.completed == 2 and not profile.errors, "a clean save again")
+end
+print("logout ok")
+
 -- A character with a second name (WoW Forever): the key keeps it, so two characters that share a
 -- first name get a profile each.
 do
