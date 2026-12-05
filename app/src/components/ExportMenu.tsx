@@ -77,7 +77,7 @@ export function ExportMenu({ guide, version, edition, prominent, onDone }: Guide
           {
             label: t("Addon : écrire dans le jeu"),
             hint: t(
-              "Écrit vos guides dans le dossier du jeu (Factoruide_Data, dont le .toc est refait) : cette version pour ce guide. Faites /reload en jeu."
+              "Ajoute vos guides à ceux du jeu (Factoruide_Data, dont le .toc est refait) : les guides déjà là restent, seul un guide de même nom est remplacé. Faites /reload en jeu."
             ),
             run: () =>
               run(async () => {
@@ -86,7 +86,7 @@ export function ExportMenu({ guide, version, edition, prominent, onDone }: Guide
                 return t("Guides écrits dans le jeu : {n}. Faites /reload en jeu (redémarrez le jeu la première fois).", { n });
               }),
           },
-      ]),
+        ]),
     {
       label: t("Addon"),
       hint: t("Le texte à coller en jeu (/fg puis « Importer un guide… ») : le guide rejoint ceux de l'addon."),
@@ -108,6 +108,22 @@ export function ExportMenu({ guide, version, edition, prominent, onDone }: Guide
     },
     ...(edition === "forever"
       ? [
+          ...(IS_WEB
+            ? []
+            : [
+                {
+                  label: t("Polestar : écrire dans le jeu"),
+                  hint: t(
+                    "Refait le pack Factoruide_Polestar dans le dossier du jeu avec tous vos guides : les guides des autres addons ne bougent pas, seul un guide de même nom est remplacé. Redémarrez le jeu."
+                  ),
+                  run: () =>
+                    run(async () => {
+                      await api.setInstalled(guide, version);
+                      const n = await api.installPolestar();
+                      return t("Guides écrits pour Polestar : {n}. Redémarrez le jeu.", { n });
+                    }),
+                },
+              ]),
           {
             label: t("Polestar : texte à importer"),
             hint: t("Le texte à coller en jeu sur la page Import de Polestar (/polestar import), sans rien installer."),
