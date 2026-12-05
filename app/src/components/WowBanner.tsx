@@ -60,15 +60,22 @@ export function WowBanner({ editionName, onSettings, onAddon }: Props) {
       </div>
     );
   }
-  if (health?.not_loaded)
+  // The game ran after the install without loading it: either it is switched off for these
+  // characters, or it was installed while the game was open and a /reload has not happened yet.
+  if (health?.not_loaded) {
+    const off = health.disabled_for ?? [];
     return (
       <div className="wow-banner" role="alert">
         <span className="wow-banner-text">
-          <strong>{t("Le jeu n'a pas chargé l'addon.")}</strong> {t("Le jeu a tourné depuis l'installation sans le lancer : à l'écran de sélection du personnage, bouton AddOns, cochez Factoruide (et « Charger les AddOns périmés » si on vous le demande).")}
+          <strong>{t("Le jeu n'a pas chargé l'addon.")}</strong>{" "}
+          {off.length > 0
+            ? t("Désactivé pour : {list}. À l'écran de sélection du personnage, bouton AddOns, cochez Factoruide (et « Charger les AddOns périmés » si on vous le demande).", { list: off.join(", ") })
+            : t("Le jeu a tourné depuis l'installation sans relire les fichiers de l'addon : tapez /reload en jeu. Redémarrer le jeu n'est nécessaire que la première fois, quand le dossier de l'addon vient d'être créé.")}
         </span>
         <button onClick={onAddon}>{t("Page Addon")}</button>
       </div>
     );
+  }
   // In a browser: the addon version of the last export pasted.
   if (IS_WEB && health?.outdated)
     return (
