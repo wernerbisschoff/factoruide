@@ -1665,6 +1665,20 @@ do
     fire("PLAYER_LOGOUT")
     assert(#profile.completed == 2, "the last save's done quests are kept")
     assert(not profile.errors, "a logout answer is not an error to record")
+    -- Within a level XP only grows: the zero the game answers at logout is not the character's.
+    local xp, xpMax, level = UnitXP, UnitXPMax, UnitLevel
+    UnitXP, UnitXPMax = function() return 2500 end, function() return 3000 end
+    FG.Profile:Snapshot()
+    assert(profile.xp == 2500, "the xp of the level")
+    UnitXP = function() return 0 end
+    fire("PLAYER_LOGOUT")
+    assert(profile.xp == 2500, "the last save's xp stays when the game answers zero")
+    -- A level up does start the next level at zero, and that answer is taken.
+    local nextLevel = profile.level + 1
+    UnitLevel = function() return nextLevel end
+    FG.Profile:Snapshot()
+    assert(profile.level == nextLevel and profile.xp == 0, "a new level starts at zero xp")
+    UnitXP, UnitXPMax, UnitLevel = xp, xpMax, level
     -- A part failing while the player is in the game is still reported.
     GetInventoryItemID = function() error("gone") end
     FG.Profile:Snapshot()
