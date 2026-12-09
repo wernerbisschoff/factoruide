@@ -192,7 +192,7 @@ pub fn dungeon_levels(conn: &Connection, defs: &[DungeonDef]) -> Result<HashMap<
         .map(|(area, mob)| (area, DungeonLevel { mob, finder: None }))
         .collect();
     for def in defs {
-        let finder = (def.finder).map(|[from, to]| (from, to));
+        let finder = (def.finder).map(|[from, to]| (from.min(to), from.max(to)));
         if let Some([low, high]) = def.levels {
             out.insert(
                 def.area,
