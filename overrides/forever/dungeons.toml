@@ -9,10 +9,12 @@ area = 16919
 name = "The Hall of Thanes"
 entrance = { zone = 1537, x = 33.0, y = 47.5 } # approx: near its quest givers in Ironforge
 levels = [13, 18]
+finder = [13, 20]
 
 [[dungeon]]
 area = 16611 # Ruins of Lordaeron, quests of level 21-22
 levels = [15, 20]
+finder = [15, 22]
 
 [[dungeon]]
 area = 16732 # Excavation Site: Wetlands, quests of level 28-31
@@ -29,18 +31,21 @@ area = 16550
 name = "The Drowned City"
 entrance = { zone = 33, x = 21.5, y = 27.8 } # underwater, west of the Vile Reef (players' notes)
 levels = [35, 40]
+finder = [35, 42]
 
 [[dungeon]]
 area = 16842
 name = "Krol'dok Stronghold"
 entrance = { zone = 16591, x = 37.5, y = 37.5 } # a cave west of the fortress gates (players' guides)
 levels = [40, 45]
+finder = [40, 47]
 
 [[dungeon]]
 area = 16620
 name = "Alcaz Prison"
 entrance = { zone = 15, x = 75.0, y = 15.0 } # the basement of the large building on Alcaz Island (players' guides)
 levels = [48, 53]
+finder = [48, 55]
 
 [[dungeon]]
 area = 16554
@@ -50,6 +55,7 @@ levels = [55, 60]
 
 # The five dungeons a leveling guide passes through often: their finder range only, their
 # monsters' level stays the median of their quests (the Dungeon Finder panel, 2026-12).
+finder = [55, 60]
 
 [[dungeon]]
 area = 209 # Shadowfang Keep
@@ -66,3 +72,63 @@ finder = [24, 32]
 [[dungeon]]
 area = 721 # Gnomeregan
 finder = [29, 38]
+[[dungeon]]
+area = 2437
+finder = [13, 18]
+
+[[dungeon]]
+area = 718
+finder = [15, 24]
+
+[[dungeon]]
+area = 1581
+finder = [17, 26]
+
+[[dungeon]]
+area = 717
+finder = [24, 32]
+
+[[dungeon]]
+area = 796
+finder = [30, 46]
+
+[[dungeon]]
+area = 722
+finder = [37, 46]
+
+[[dungeon]]
+area = 1337
+finder = [41, 51]
+
+[[dungeon]]
+area = 1176
+finder = [44, 54]
+
+[[dungeon]]
+area = 2100
+finder = [46, 55]
+
+[[dungeon]]
+area = 1477
+finder = [50, 60]
+
+[[dungeon]]
+area = 1584
+finder = [52, 60]
+
+[[dungeon]]
+area = 1583
+finder = [55, 60]
+
+[[dungeon]]
+area = 2557
+finder = [54, 60]
+
+[[dungeon]]
+area = 2057
+finder = [58, 60]
+
+[[dungeon]]
+area = 2017
+finder = [58, 60]
+
