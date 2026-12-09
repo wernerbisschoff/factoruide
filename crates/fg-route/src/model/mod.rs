@@ -5,7 +5,7 @@ mod chains;
 mod crowd;
 mod derive;
 mod dungeons;
-pub use dungeons::dungeon_levels;
+pub use dungeons::{DungeonLevel, dungeon_levels};
 mod entities;
 mod explore;
 mod farm;

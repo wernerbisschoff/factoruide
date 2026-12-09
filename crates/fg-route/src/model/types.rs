@@ -874,6 +874,9 @@ pub struct DungeonDef {
     /// The game's level range for the dungeon, when its quests' levels say otherwise: its
     /// monsters are at the middle of it.
     pub levels: Option<[i64; 2]>,
+    /// The range the game's dungeon finder lets a character queue for it, when known: the planner
+    /// never runs the dungeon outside it, whichever progression profile set the window.
+    pub finder: Option<[i64; 2]>,
     pub minutes: Option<f64>,
     pub kills: Option<f64>,
 }

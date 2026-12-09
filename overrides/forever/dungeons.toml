@@ -1,6 +1,8 @@
 # WoW Forever's dungeons (format: ../dungeons.toml).
 # `levels`: the game's range (Wowhead's dungeons overview for Forever), its quests' levels are
 # above it.
+# `finder`: the levels the game's Dungeon Finder panel lists beside the dungeon: a character
+# cannot queue outside them, so the guide never runs the dungeon there either.
 
 [[dungeon]]
 area = 16919
@@ -15,10 +17,12 @@ levels = [15, 20]
 [[dungeon]]
 area = 16732 # Excavation Site: Wetlands, quests of level 28-31
 levels = [24, 29]
+finder = [26, 33]
 
 [[dungeon]]
 area = 16544 # City of Dalaran, quests of level 33
 levels = [28, 33]
+finder = [28, 35]
 
 [[dungeon]]
 area = 16550
@@ -43,3 +47,22 @@ area = 16554
 name = "Blackmaw Hold"
 entrance = { zone = 16, x = 38.7, y = 33.4 } # the furbolg tunnel; its portal lies deep inside (players' guides, unconfirmed)
 levels = [55, 60]
+
+# The five dungeons a leveling guide passes through often: their finder range only, their
+# monsters' level stays the median of their quests (the Dungeon Finder panel, 2026-12).
+
+[[dungeon]]
+area = 209 # Shadowfang Keep
+finder = [20, 30]
+
+[[dungeon]]
+area = 491 # Razorfen Kraul
+finder = [29, 38]
+
+[[dungeon]]
+area = 719 # Blackfathom Deeps
+finder = [24, 32]
+
+[[dungeon]]
+area = 721 # Gnomeregan
+finder = [29, 38]
