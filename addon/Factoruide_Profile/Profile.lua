@@ -168,8 +168,15 @@ function Profile:Snapshot(full)
         profile.class = classFile
         profile.faction = UnitFactionGroup("player")
         profile.edition = FG.Edition
-        profile.level = UnitLevel("player")
-        profile.xp = UnitXP("player")
+        -- Within a level XP only grows, so it falls back to zero only when the level changes: a
+        -- zero at the level the last save saw means the game has dropped the character's numbers
+        -- already (at logout), and the last save's numbers stay.
+        local level, xp = UnitLevel("player"), UnitXP("player")
+        if level == profile.level and (profile.xp or 0) > 0 and xp == 0 then
+            error("the game gave no xp for this level")
+        end
+        profile.level = level
+        profile.xp = xp
         profile.xp_max = UnitXPMax("player")
         profile.rested = GetXPExhaustion() or 0
         profile.resting = IsResting() and true or false
