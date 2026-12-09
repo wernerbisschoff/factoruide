@@ -40,7 +40,7 @@ pub(crate) fn settle(
     dungeons: &mut [Dungeon],
     rows: &[QuestRow],
     knowledge: &mut Knowledge,
-    levels: &HashMap<i64, i64>,
+    levels: &HashMap<i64, dungeons::DungeonLevel>,
     profile: &Profile,
     params: &Params,
 ) -> Result<HashSet<String>> {

@@ -171,11 +171,38 @@ pub(super) fn faction_entrances(conn: &Connection, faction: Faction) -> Result<H
 /// (`DungeonDef::levels`), else the median level of its quests: those filed under it, else those
 /// with an objective that lives only inside it. The app shows it and the planner runs the dungeon from it
 /// (`Params::dungeon_from`, `Params::dungeon_to`).
-pub fn dungeon_levels(conn: &Connection, defs: &[DungeonDef]) -> Result<HashMap<i64, i64>> {
-    let mut out = HashMap::clone(filed_levels(conn)?.as_ref());
+/// A dungeon's level and the range the game's Dungeon Finder allows for it.
+#[derive(Debug, Clone, Copy)]
+pub struct DungeonLevel {
+    /// The level of its monsters: the middle of the game's range when set (`DungeonDef::levels`),
+    /// else the median level of its quests.
+    pub mob: i64,
+    /// The range a character may queue for it in, when known (`DungeonDef::finder`).
+    pub finder: Option<(i64, i64)>,
+}
+
+/// The level of each dungeon (AreaTable ID): the middle of the game's range when set
+/// (`DungeonDef::levels`), else the median level of its quests: those filed under it, else those
+/// with an objective that lives only inside it. The app shows it and the planner runs the dungeon from it
+/// (`Params::dungeon_from`, `Params::dungeon_to`). It carries the range the game's Dungeon Finder
+/// allows too, which the planner never runs outside.
+pub fn dungeon_levels(conn: &Connection, defs: &[DungeonDef]) -> Result<HashMap<i64, DungeonLevel>> {
+    let filed: HashMap<i64, i64> = HashMap::clone(filed_levels(conn)?.as_ref());
+    let mut out: HashMap<i64, DungeonLevel> = (filed.into_iter())
+        .map(|(area, mob)| (area, DungeonLevel { mob, finder: None }))
+        .collect();
     for def in defs {
+        let finder = (def.finder).map(|[from, to]| (from, to));
         if let Some([low, high]) = def.levels {
-            out.insert(def.area, (low + high + 1) / 2);
+            out.insert(
+                def.area,
+                DungeonLevel {
+                    mob: (low + high + 1) / 2,
+                    finder,
+                },
+            );
+        } else if let Some(level) = out.get_mut(&def.area) {
+            level.finder = finder;
         }
     }
     Ok(out)
@@ -235,7 +262,7 @@ fn read_filed_levels(conn: &Connection) -> Result<HashMap<i64, i64>> {
 pub(super) fn set_dungeon_levels(
     dungeons: &mut [Dungeon],
     quests: &[Quest],
-    levels: &HashMap<i64, i64>,
+    levels: &HashMap<i64, DungeonLevel>,
     forced: impl Fn(i64) -> bool,
     window: (i64, i64),
     max_level: i64,
@@ -243,22 +270,35 @@ pub(super) fn set_dungeon_levels(
     for (d, dungeon) in dungeons.iter_mut().enumerate() {
         let mut own: Vec<i64> = (quests.iter()).filter(|q| q.in_dungeon(d)).map(|q| q.level).collect();
         own.sort_unstable();
-        let known = levels.get(&dungeon.area).copied();
-        let Some(mob_level) = known.or_else(|| own.get(own.len() / 2).copied()) else {
+        let known = (levels.get(&dungeon.area).copied())
+            .or_else(|| own.get(own.len() / 2).map(|&mob| DungeonLevel { mob, finder: None }));
+        let Some(known) = known else {
             dungeon.min_level = i64::MAX;
             continue;
         };
+        let (mob_level, finder) = (known.mob, known.finder);
         dungeon.mob_level = mob_level;
+        // The game's Dungeon Finder refuses a character below or above its own range, so the guide
+        // does not run the dungeon there either.
+        let (mut low, mut high) = (mob_level + window.0, mob_level + window.1);
+        if let Some((from, to)) = finder {
+            low = low.max(from);
+            high = high.min(to);
+            if low > high {
+                low = from;
+                high = to;
+            }
+        }
         if own.is_empty() && !forced(dungeon.area) {
             // Not planned, but its levels are known when a request forces it (`check_dungeon_levels`).
             dungeon.min_level = i64::MAX;
-            dungeon.max_level = (mob_level + window.1).min(max_level);
+            dungeon.max_level = high.min(max_level);
             continue;
         }
         // A window above the game's levels is run at its highest one (a level-60 dungeon at 60 when
         // dungeons are run above their monsters' level).
-        dungeon.min_level = (dungeon.mob_level + window.0).clamp(1, max_level);
-        dungeon.max_level = (dungeon.mob_level + window.1).min(max_level);
+        dungeon.min_level = low.clamp(1, max_level);
+        dungeon.max_level = high.min(max_level);
         if dungeon.minutes == 0.0 {
             dungeon.minutes = (40.0 + dungeon.mob_level as f64).clamp(50.0, 120.0);
         }
@@ -302,12 +342,37 @@ mod tests {
         }
     }
 
+    /// A dungeon's level with no dungeon finder range known.
+    fn level(mob: i64) -> DungeonLevel {
+        DungeonLevel { mob, finder: None }
+    }
+
+    /// The game's dungeon finder has its own range and a character cannot queue outside it, so the
+    /// guide does not run a dungeon there either, whichever progression profile set the window.
+    #[test]
+    fn a_run_is_never_planned_outside_the_finders_levels() {
+        let mut dungeons = vec![dungeon(719)];
+        let finder = DungeonLevel {
+            mob: 24,
+            finder: Some((24, 32)),
+        };
+        let levels = HashMap::from([(719, finder)]);
+        set_dungeon_levels(&mut dungeons, &[], &levels, |_| true, (-3, 3), 60);
+        assert_eq!(
+            (dungeons[0].min_level, dungeons[0].max_level),
+            (24, 27),
+            "the finder's floor wins over the window"
+        );
+        set_dungeon_levels(&mut dungeons, &[], &levels, |_| true, (-5, 2), 60);
+        assert_eq!((dungeons[0].min_level, dungeons[0].max_level), (24, 26), "risky");
+    }
+
     /// A dungeon without quests for the character is left out, unless the player forced it: it is
     /// run for its monsters, in the window around their level (GitHub #131).
     #[test]
     fn a_forced_dungeon_without_quests_gets_its_levels() {
         let mut dungeons = vec![dungeon(209), dungeon(717)];
-        let levels = HashMap::from([(209, 26), (717, 26)]);
+        let levels = HashMap::from([(209, level(26)), (717, level(26))]);
         set_dungeon_levels(&mut dungeons, &[], &levels, |area| area == 209, (-3, 3), 60);
         assert_eq!((dungeons[0].min_level, dungeons[0].max_level), (23, 29), "forced");
         assert!(dungeons[0].minutes > 0.0 && dungeons[0].kills > 0.0);

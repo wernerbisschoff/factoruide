@@ -217,7 +217,7 @@ pub fn options(conn: &Connection, overrides: &Overrides) -> Result<Options> {
             key: area.to_string(),
             name,
             names: names_of(area),
-            level: levels.get(&area).copied(),
+            level: levels.get(&area).map(|known| known.mob),
         };
         let mut list: Vec<DungeonOption> = stmt
             .query_map([max_level], |r| Ok(dungeon(r.get(0)?, r.get(1)?)))?
