@@ -1,13 +1,18 @@
-import { type DungeonOption } from "../api";
+import { type DungeonOption, type DungeonRef } from "../api";
 import { useAreaName, useT } from "../i18n";
 import { Hint } from "./Hint";
 
 /** A dungeon's choice: automatic, forced, forced with all its quests, or excluded. */
 export interface DungeonChoices {
-  forced: number[];
-  forcedQuests: number[];
-  excluded: number[];
+  forced: DungeonRef[];
+  forcedQuests: DungeonRef[];
+  excluded: DungeonRef[];
 }
+
+/** What tells two choices apart: an area and, when it is one, the wing of it. */
+const keyOf = (r: DungeonRef) => `${r.area}:${r.wing ?? ""}`;
+/** The choice a dungeon option is. */
+const refOf = (d: DungeonOption): DungeonRef => ({ area: d.id, wing: d.wing });
 
 interface Props {
   dungeons: DungeonOption[];
@@ -42,27 +47,36 @@ export function DungeonPanel({ dungeons, choices, onChange, from, to, maxLevel, 
   const t = useT();
   const areaName = useAreaName();
   const { forced, forcedQuests, excluded } = choices;
-  const stateOf = (id: number): DungeonState =>
-    forcedQuests.includes(id) ? "quests" : forced.includes(id) ? "forced" : excluded.includes(id) ? "excluded" : "";
+  const stateOf = (ref: DungeonRef): DungeonState => {
+    const key = keyOf(ref);
+    return forcedQuests.some((x) => keyOf(x) === key)
+      ? "quests"
+      : forced.some((x) => keyOf(x) === key)
+        ? "forced"
+        : excluded.some((x) => keyOf(x) === key)
+          ? "excluded"
+          : "";
+  };
   const NEXT: Record<DungeonState, DungeonState> = { "": "forced", forced: "quests", quests: "excluded", excluded: "" };
-  const cycle = (id: number) => put(id, NEXT[stateOf(id)]);
-  /** Puts dungeon `id` in state `next` ("": automatic), out of the others. */
-  const put = (id: number, next: DungeonState) => {
-    const without = (ids: number[]) => ids.filter((x) => x !== id);
+  const cycle = (d: DungeonOption) => put(refOf(d), NEXT[stateOf(refOf(d))]);
+  /** Puts the dungeon of `ref` in state `next` ("": automatic), out of the others. */
+  const put = (ref: DungeonRef, next: DungeonState) => {
+    const key = keyOf(ref);
+    const without = (refs: DungeonRef[]) => refs.filter((x) => keyOf(x) !== key);
     onChange({
-      forced: next === "forced" ? [...without(forced), id] : without(forced),
-      forcedQuests: next === "quests" ? [...without(forcedQuests), id] : without(forcedQuests),
-      excluded: next === "excluded" ? [...without(excluded), id] : without(excluded),
+      forced: next === "forced" ? [...without(forced), ref] : without(forced),
+      forcedQuests: next === "quests" ? [...without(forcedQuests), ref] : without(forcedQuests),
+      excluded: next === "excluded" ? [...without(excluded), ref] : without(excluded),
     });
   };
   const LABELS: Record<DungeonState, string> = { "": t("Automatique"), forced: t("Forcé"), quests: t("Forcé avec ses quêtes"), excluded: t("Exclu") };
   const ICONS: Record<DungeonState, string> = { "": "", forced: "★", quests: "★★", excluded: "✕" };
-  const GROUPS: { state: Exclude<DungeonState, "">; ids: number[] }[] = [
-    { state: "forced", ids: forced },
-    { state: "quests", ids: forcedQuests },
-    { state: "excluded", ids: excluded },
+  const GROUPS: { state: Exclude<DungeonState, "">; refs: DungeonRef[] }[] = [
+    { state: "forced", refs: forced },
+    { state: "quests", refs: forcedQuests },
+    { state: "excluded", refs: excluded },
   ];
-  const byId = new Map(dungeons.map((d) => [d.id, d]));
+  const byKey = new Map(dungeons.map((d) => [keyOf(refOf(d)), d]));
   const levels = (d: DungeonOption) => {
     const range = d.level == null ? null : dungeonLevels(d.level, from, to, maxLevel);
     return range ? (range[0] === range[1] ? String(range[0]) : `${range[0]}–${range[1]}`) : "";
@@ -95,9 +109,9 @@ export function DungeonPanel({ dungeons, choices, onChange, from, to, maxLevel, 
         )}
         <div className="dungeon-grid">
           {dungeons.map((d) => {
-            const state = stateOf(d.id);
+            const state = stateOf(refOf(d));
             return (
-              <button key={d.id} className={`dungeon ${state}`} onClick={() => cycle(d.id)} title={LABELS[state]} aria-label={`${areaName(d)} ${levels(d)} : ${LABELS[state]}`}>
+              <button key={keyOf(refOf(d))} className={`dungeon ${state}`} onClick={() => cycle(d)} title={LABELS[state]} aria-label={`${areaName(d)} ${levels(d)} : ${LABELS[state]}`}>
                 <span>
                   {state === "forced" && <b aria-hidden>★ </b>}
                   {state === "quests" && <b aria-hidden>★★ </b>}
@@ -112,30 +126,30 @@ export function DungeonPanel({ dungeons, choices, onChange, from, to, maxLevel, 
       </div>
       {/* Beside them, the dungeons chosen, by state, with the levels they are run at. */}
       <div className="zone-panel-side">
-        {GROUPS.every((g) => g.ids.length === 0) && <p className="muted">{t("Aucun donjon choisi : le guide fait ceux qui valent le coup.")}</p>}
-        {GROUPS.filter((g) => g.ids.length > 0).map(({ state, ids }) => (
+        {GROUPS.every((g) => g.refs.length === 0) && <p className="muted">{t("Aucun donjon choisi : le guide fait ceux qui valent le coup.")}</p>}
+        {GROUPS.filter((g) => g.refs.length > 0).map(({ state, refs }) => (
           <div key={state} className={`zone-group dungeon-group ${state}`}>
             <div className="zone-group-head">
               {ICONS[state]} {LABELS[state]}
-              <span className="muted">{ids.length}</span>
+              <span className="muted">{refs.length}</span>
             </div>
             <ul className="zone-list">
-              {ids.map((id) => {
-                const d = byId.get(id);
+              {refs.map((ref) => {
+                const d = byKey.get(keyOf(ref));
                 return (
-                  <li key={id}>
+                  <li key={keyOf(ref)}>
                     <span className="zone-name">
-                      {d ? areaName(d) : String(id)}
+                      {d ? areaName(d) : String(ref.area)}
                       <small>{d ? levels(d) : ""}</small>
                     </span>
                     {(["forced", "quests", "excluded"] as const)
                       .filter((o) => o !== state)
                       .map((o) => (
-                        <button key={o} className="icon" title={LABELS[o]} onClick={() => put(id, o)}>
+                        <button key={o} className="icon" title={LABELS[o]} onClick={() => put(ref, o)}>
                           {ICONS[o]}
                         </button>
                       ))}
-                    <button className="icon" title={t("Retirer")} onClick={() => put(id, "")}>
+                    <button className="icon" title={t("Retirer")} onClick={() => put(ref, "")}>
                       −
                     </button>
                   </li>
