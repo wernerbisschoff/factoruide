@@ -5,6 +5,7 @@
 use crate::common::leveling;
 use fg_route::job::{Editor, PlanOutcome, Requests, RouteStep};
 use fg_route::model::Names;
+use fg_route::params::DungeonRef;
 use fg_route::testing::{At, Obj, Q};
 use std::sync::OnceLock;
 
@@ -180,7 +181,7 @@ fn a_dungeon_quest_without_its_run_is_an_error() {
     const DEADMINES: i64 = 900;
     let mut scenario = leveling(25)
         .dungeon("The Deadmines", 1, 70.0, 70.0)
-        .params(|p| p.forced_dungeons = vec![DEADMINES]);
+        .params(|p| p.forced_dungeons = vec![DungeonRef::whole(DEADMINES)]);
     for (id, name) in [(300, "Red Silk Bandanas"), (301, "Collecting Memories")] {
         scenario = scenario.quest(
             Q::new(id, name).level(18).giver(1, 40.0, 40.0).objective(
@@ -257,7 +258,7 @@ fn a_guide_of_dungeon_runs_gets_the_stops_inside_them() {
     const DEADMINES: i64 = 900;
     let mut scenario = leveling(25)
         .dungeon("The Deadmines", 1, 70.0, 70.0)
-        .params(|p| p.forced_dungeons = vec![DEADMINES]);
+        .params(|p| p.forced_dungeons = vec![DungeonRef::whole(DEADMINES)]);
     for (id, name) in [(300, "Red Silk Bandanas"), (301, "Collecting Memories")] {
         scenario = scenario.quest(
             Q::new(id, name).level(18).giver(1, 40.0, 40.0).objective(

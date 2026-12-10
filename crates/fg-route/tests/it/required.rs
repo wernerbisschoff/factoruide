@@ -4,6 +4,7 @@ use crate::common::repo;
 use fg_route::faction::Faction;
 use fg_route::fixture::Fixture;
 use fg_route::job::{self, Editor, LogQuest, Overrides, PlanRequest, QuestId, RequiredQuest, RouteStep, StartState};
+use fg_route::params::DungeonRef;
 use fg_route::plan::{Kind, Planner, Stop};
 use fg_route::testing::{At, Obj, Q, Scenario};
 use fg_route::xp::Edition;
@@ -475,7 +476,7 @@ fn a_forced_dungeon_below_the_guides_levels_is_refused() {
         job::prepare(&conn, &overrides, &req, &|_| {})
     };
     assert!(plan(&params).is_ok());
-    params.forced_dungeons = vec![ragefire_chasm];
+    params.forced_dungeons = vec![DungeonRef::whole(ragefire_chasm)];
     let error = plan(&params).err().expect("refused").to_string();
     assert!(
         error.contains("Ragefire Chasm") && error.contains("level 40"),

@@ -869,6 +869,11 @@ pub struct ObjectiveOrder {
 #[derive(Debug, Clone, Default, serde::Deserialize)]
 pub struct DungeonDef {
     pub area: i64,
+    /// A wing of a dungeon the game splits into separate instances (Scarlet Monastery): the
+    /// sub-map (`dungeon_floor`) it is played on. Defs sharing an area that have a wing make one
+    /// dungeon each, in that wing's level range, and the sub-map an entity stands on
+    /// (`dungeon_spawn`) decides which wing its objectives belong to.
+    pub wing: Option<i64>,
     pub name: Option<String>,
     pub entrance: Option<crate::world::ZonePoint>,
     /// The game's level range for the dungeon, when its quests' levels say otherwise: its
@@ -885,6 +890,8 @@ pub struct DungeonDef {
 #[derive(Debug, Clone)]
 pub struct Dungeon {
     pub area: i64,
+    /// The wing of a dungeon the game splits into instances (`DungeonDef::wing`), if this is one.
+    pub wing: Option<i64>,
     pub name: String,
     pub entrance: Loc,
     pub min_level: i64,

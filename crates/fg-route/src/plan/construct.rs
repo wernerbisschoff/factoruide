@@ -1355,6 +1355,7 @@ mod deadline_tests {
 #[cfg(test)]
 mod forced_dungeon_tests {
     use super::*;
+    use crate::params::DungeonRef;
     use crate::testing::{At, Obj, Q, Scenario};
 
     /// Two forced runs share their level window: work and hand-ins in the first instance
@@ -1366,7 +1367,7 @@ mod forced_dungeon_tests {
             .dungeon("First forced run", 1, 50.0, 50.0)
             .dungeon("Second forced run", 1, 50.0, 50.0)
             .params(|p| {
-                p.forced_dungeons = vec![900, 901];
+                p.forced_dungeons = vec![DungeonRef::whole(900), DungeonRef::whole(901)];
                 p.camp_radius = 0.0;
             })
             .quest(
@@ -1429,7 +1430,7 @@ mod forced_dungeon_tests {
             .levels(19, 22)
             .zone(1, "Westfall")
             .dungeon("The Deadmines", 1, 70.0, 70.0)
-            .params(|p| p.forced_dungeon_quests = vec![900])
+            .params(|p| p.forced_dungeon_quests = vec![DungeonRef::whole(900)])
             .quest(
                 Q::new(330, "Rumors")
                     .level(18)

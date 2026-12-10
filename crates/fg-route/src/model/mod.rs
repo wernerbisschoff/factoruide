@@ -276,7 +276,8 @@ pub(crate) fn settle_quests(
     let (completed, requirements) = (&profile.completed_quests, &profile.class_requirements);
     let versions = chains::class_quest_versions(quests, requirements, params.all_class_quests);
     for q in quests.iter_mut() {
-        let forced = |d: usize| params.forced_dungeon_quests.contains(&dungeons[d].area);
+        let forced =
+            |d: usize| (params.forced_dungeon_quests.iter()).any(|x| x.covers(dungeons[d].area, dungeons[d].wing));
         q.mandatory |= (0..dungeons.len()).any(|d| forced(d) && q.in_dungeon(d));
     }
     for objective in &profile.objectives {
@@ -468,7 +469,8 @@ fn asked_quests(sources: &Sources, profile: &Profile, params: &Params) -> HashSe
     todo.extend(
         (sources.rows.iter())
             .filter(|r| {
-                r.sort.is_some_and(|zone| params.forced_dungeon_quests.contains(&zone))
+                r.sort
+                    .is_some_and(|zone| (params.forced_dungeon_quests.iter()).any(|x| x.area() == zone))
                     || objective_row(sources, profile, r)
             })
             .map(|r| r.id),

@@ -91,7 +91,12 @@ pub(crate) fn settle(
         dungeons,
         quests,
         levels,
-        |area| params.forced_dungeons.contains(&area) || params.forced_dungeon_quests.contains(&area),
+        &profile.dungeons,
+        |area, wing| {
+            [&params.forced_dungeons, &params.forced_dungeon_quests]
+                .iter()
+                .any(|list| (list.iter()).any(|x| x.covers(area, wing)))
+        },
         (params.dungeon_from, params.dungeon_to),
         params.edition.rules().max_level,
     );

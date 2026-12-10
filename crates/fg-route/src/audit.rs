@@ -2129,6 +2129,7 @@ mod tests {
             let here = p.model.start.clone();
             p.model.dungeons.push(crate::model::Dungeon {
                 area,
+                wing: None,
                 name: name.into(),
                 entrance: here,
                 min_level: 1,

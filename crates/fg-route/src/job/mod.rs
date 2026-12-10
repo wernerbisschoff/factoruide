@@ -431,11 +431,16 @@ pub(crate) fn check_dungeon_levels(model: &Model, params: &Params, profile: &Pro
             to: params.dungeon_to,
         });
     }
-    let forced = |area: &i64| params.forced_dungeons.contains(area) || params.forced_dungeon_quests.contains(area);
+    let forced = |area: i64, wing: Option<i64>| {
+        [&params.forced_dungeons, &params.forced_dungeon_quests]
+            .iter()
+            .any(|list| (list.iter()).any(|x| x.covers(area, wing)))
+    };
+    let excluded = |area: i64, wing: Option<i64>| (params.excluded_dungeons.iter()).any(|x| x.covers(area, wing));
     match (model.dungeons.iter()).find(|d| {
         (d.min_level != i64::MAX || d.mob_level > 0)
-            && forced(&d.area)
-            && !params.excluded_dungeons.contains(&d.area)
+            && forced(d.area, d.wing)
+            && !excluded(d.area, d.wing)
             && !d.needed
             && d.max_level < profile.from_level
     }) {

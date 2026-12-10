@@ -740,6 +740,7 @@ impl Scenario {
                 let entrance = Q::at(at, 300_000 + i as i64, name, &world);
                 Dungeon {
                     area: 900 + i as i64,
+                    wing: None,
                     name: name.to_owned(),
                     entrance: Loc {
                         kind: EntityKind::Dungeon,

@@ -68,52 +68,75 @@ pub(super) fn load_dungeons(
     let own = faction_entrances(conn, faction)?;
     let mut dungeons = Vec::new();
     let mut by_area = HashMap::new();
+    let mut by_wing: HashMap<(i64, i64), usize> = HashMap::new();
     for (area, name, alt, zone, x, y, expansion) in rows {
-        let def = defs.iter().find(|d| d.area == area).cloned().unwrap_or_default();
-        // The settings' entrance first, then the one of the character's faction (a dungeon
-        // with a door for each side), then the one every faction uses.
-        let entrance = def
-            .entrance
-            .map(|e| (e.zone, e.x, e.y))
-            .or_else(|| own.get(&area).copied())
-            .or(match (zone, x, y) {
-                (Some(z), Some(x), Some(y)) => Some((z, x, y)),
-                _ => None,
-            });
-        let Some((ez, ex, ey)) = entrance else { continue };
-        let Some(pos) = world.to_world(ez, ex, ey) else {
-            continue;
+        // A dungeon the game splits into separate instances (Scarlet Monastery) makes one dungeon
+        // per wing, from its defs: each is run in its own level range.
+        let wings: Vec<DungeonDef> = (defs.iter())
+            .filter(|d| d.area == area && d.wing.is_some())
+            .cloned()
+            .collect();
+        let builds = if wings.is_empty() {
+            vec![defs.iter().find(|d| d.area == area).cloned().unwrap_or_default()]
+        } else {
+            wings
         };
-        if !reachable.contains(&pos.continent) {
-            continue;
+        for def in builds {
+            // The settings' entrance first, then the one of the character's faction (a dungeon
+            // with a door for each side), then the one every faction uses.
+            let entrance = def
+                .entrance
+                .map(|e| (e.zone, e.x, e.y))
+                .or_else(|| own.get(&area).copied())
+                .or(match (zone, x, y) {
+                    (Some(z), Some(x), Some(y)) => Some((z, x, y)),
+                    _ => None,
+                });
+            let Some((ez, ex, ey)) = entrance else { continue };
+            let Some(pos) = world.to_world(ez, ex, ey) else {
+                continue;
+            };
+            if !reachable.contains(&pos.continent) {
+                continue;
+            }
+            let index = dungeons.len();
+            // The first wing of an area stands for the area: what no sub-map places (its zone, the
+            // app's list of dungeons) goes there.
+            by_area.entry(area).or_insert(index);
+            if let Some(wing) = def.wing {
+                by_wing.insert((area, wing), index);
+            } else {
+                let alt: Vec<i64> = alt
+                    .clone()
+                    .and_then(|a| serde_json::from_str(&a).ok())
+                    .unwrap_or_default();
+                for a in alt {
+                    by_area.insert(a, index);
+                }
+            }
+            let name = def.name.clone().unwrap_or_else(|| name.clone());
+            dungeons.push(Dungeon {
+                area,
+                wing: def.wing,
+                entrance: Loc {
+                    pos,
+                    zone: ez,
+                    kind: EntityKind::Dungeon,
+                    id: area,
+                    name: name.clone(),
+                    inside: None,
+                    floor: None,
+                },
+                name,
+                min_level: 0,
+                max_level: 0,
+                minutes: def.minutes.unwrap_or(0.0),
+                kills: def.kills.unwrap_or(0.0),
+                mob_level: 0,
+                content: expansion.map_or_else(|| xp::content_at(pos.continent, ez), |e| e.max(0) as usize),
+                needed: false,
+            });
         }
-        let index = dungeons.len();
-        by_area.insert(area, index);
-        let alt: Vec<i64> = alt.and_then(|a| serde_json::from_str(&a).ok()).unwrap_or_default();
-        for a in alt {
-            by_area.insert(a, index);
-        }
-        let name = def.name.clone().unwrap_or(name);
-        dungeons.push(Dungeon {
-            area,
-            entrance: Loc {
-                pos,
-                zone: ez,
-                kind: EntityKind::Dungeon,
-                id: area,
-                name: name.clone(),
-                inside: None,
-                floor: None,
-            },
-            name,
-            min_level: 0,
-            max_level: 0,
-            minutes: def.minutes.unwrap_or(0.0),
-            kills: def.kills.unwrap_or(0.0),
-            mob_level: 0,
-            content: expansion.map_or_else(|| xp::content_at(pos.continent, ez), |e| e.max(0) as usize),
-            needed: false,
-        });
     }
     let mut inside = HashMap::new();
     let places = crate::memo::rows(conn, "places of spawns", 0, || {
@@ -138,6 +161,30 @@ pub(super) fn load_dungeons(
         let (id, zone) = row?;
         if let Some(&d) = by_area.get(&zone) {
             inside.entry((EntityKind::Npc, id)).or_insert(d);
+        }
+    }
+    // A wing of a dungeon the game splits into instances: the sub-map a creature or object stands
+    // on (`dungeon_spawn`) says which wing it belongs to, and that beats its area's first wing.
+    let has_spawns: bool = conn.query_row(
+        "SELECT count(*) > 0 FROM sqlite_master WHERE type = 'table' AND name = 'dungeon_spawn'",
+        [],
+        |r| r.get(0),
+    )?;
+    if !by_wing.is_empty() && has_spawns {
+        let mut stmt = conn.prepare("SELECT entity_type, entity_id, area, ui_map FROM dungeon_spawn")?;
+        let rows = stmt.query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, i64>(1)?,
+                r.get::<_, i64>(2)?,
+                r.get::<_, i64>(3)?,
+            ))
+        })?;
+        for row in rows {
+            let (t, id, area, ui_map) = row?;
+            if let (Some(kind), Some(&d)) = (EntityKind::parse(&t), by_wing.get(&(area, ui_map))) {
+                inside.insert((kind, id), d);
+            }
         }
     }
     Ok((dungeons, by_area, inside))
@@ -257,26 +304,31 @@ fn read_filed_levels(conn: &Connection) -> Result<HashMap<i64, i64>> {
 /// Each dungeon's level (`dungeon_levels`, else its planned quests' median) and the window it is
 /// run in (`window` around it, within the game's levels up to `max_level`; empty when the window
 /// leaves none), with the default run time and kills. A dungeon without quests is not planned,
-/// unless the player forced it (`forced`, by area) and its level is known: it is run for its
+/// unless the player forced it (`forced`, by area and wing) and its level is known: it is run for its
 /// monsters (Shadowfang Keep has no quest for an Alliance priest, GitHub #131).
 pub(super) fn set_dungeon_levels(
     dungeons: &mut [Dungeon],
     quests: &[Quest],
     levels: &HashMap<i64, DungeonLevel>,
-    forced: impl Fn(i64) -> bool,
+    defs: &[DungeonDef],
+    forced: impl Fn(i64, Option<i64>) -> bool,
     window: (i64, i64),
     max_level: i64,
 ) {
     for (d, dungeon) in dungeons.iter_mut().enumerate() {
         let mut own: Vec<i64> = (quests.iter()).filter(|q| q.in_dungeon(d)).map(|q| q.level).collect();
         own.sort_unstable();
-        let known = (levels.get(&dungeon.area).copied())
-            .or_else(|| own.get(own.len() / 2).map(|&mob| DungeonLevel { mob, finder: None }));
-        let Some(known) = known else {
+        // A wing of a dungeon the game splits into instances carries its own numbers.
+        let def = (defs.iter()).find(|def| def.area == dungeon.area && def.wing == dungeon.wing);
+        let wing_level = (def.and_then(|def| def.levels)).map(|[low, high]| (low + high + 1) / 2);
+        let wing_finder = (def.and_then(|def| def.finder)).map(|[from, to]| (from.min(to), from.max(to)));
+        let known = levels.get(&dungeon.area).copied();
+        let mob = (wing_level.or_else(|| known.map(|known| known.mob))).or_else(|| own.get(own.len() / 2).copied());
+        let Some(mob_level) = mob else {
             dungeon.min_level = i64::MAX;
             continue;
         };
-        let (mob_level, finder) = (known.mob, known.finder);
+        let finder = wing_finder.or_else(|| known.and_then(|known| known.finder));
         dungeon.mob_level = mob_level;
         // The game's Dungeon Finder refuses a character below or above its own range, so the guide
         // does not run the dungeon there either.
@@ -289,7 +341,7 @@ pub(super) fn set_dungeon_levels(
                 high = to;
             }
         }
-        if own.is_empty() && !forced(dungeon.area) {
+        if own.is_empty() && !forced(dungeon.area, dungeon.wing) {
             // Not planned, but its levels are known when a request forces it (`check_dungeon_levels`).
             dungeon.min_level = i64::MAX;
             dungeon.max_level = high.min(max_level);
@@ -316,6 +368,7 @@ mod tests {
     fn dungeon(area: i64) -> Dungeon {
         Dungeon {
             area,
+            wing: None,
             name: format!("Dungeon {area}"),
             entrance: Loc {
                 pos: Pos {
@@ -357,13 +410,13 @@ mod tests {
             finder: Some((24, 32)),
         };
         let levels = HashMap::from([(719, finder)]);
-        set_dungeon_levels(&mut dungeons, &[], &levels, |_| true, (-3, 3), 60);
+        set_dungeon_levels(&mut dungeons, &[], &levels, &[], |_, _| true, (-3, 3), 60);
         assert_eq!(
             (dungeons[0].min_level, dungeons[0].max_level),
             (24, 27),
             "the finder's floor wins over the window"
         );
-        set_dungeon_levels(&mut dungeons, &[], &levels, |_| true, (-5, 2), 60);
+        set_dungeon_levels(&mut dungeons, &[], &levels, &[], |_, _| true, (-5, 2), 60);
         assert_eq!((dungeons[0].min_level, dungeons[0].max_level), (24, 26), "risky");
     }
 
@@ -373,7 +426,7 @@ mod tests {
     fn a_forced_dungeon_without_quests_gets_its_levels() {
         let mut dungeons = vec![dungeon(209), dungeon(717)];
         let levels = HashMap::from([(209, level(26)), (717, level(26))]);
-        set_dungeon_levels(&mut dungeons, &[], &levels, |area| area == 209, (-3, 3), 60);
+        set_dungeon_levels(&mut dungeons, &[], &levels, &[], |area, _| area == 209, (-3, 3), 60);
         assert_eq!((dungeons[0].min_level, dungeons[0].max_level), (23, 29), "forced");
         assert!(dungeons[0].minutes > 0.0 && dungeons[0].kills > 0.0);
         assert_eq!(dungeons[1].min_level, i64::MAX, "not forced: not planned");

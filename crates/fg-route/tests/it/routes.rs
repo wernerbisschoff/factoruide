@@ -6,7 +6,7 @@ use fg_route::job::{
     self, Bind, LogObjective, LogQuest, MapPos, Overrides, PlanRequest, Prepared, RequiredQuest, StartState,
 };
 use fg_route::model::{CommonLoot, EntityKind, Guard, GuideObjective, Initial, Objective, Pool, Spots};
-use fg_route::params::ReputationGoal;
+use fg_route::params::{DungeonRef, ReputationGoal};
 use fg_route::plan::{Edit, Event, Kind, Outcome, Planner, Stop};
 use fg_route::testing::{At, Obj, Q, Scenario};
 use fg_route::xp::Edition;
@@ -1946,7 +1946,7 @@ fn addon_knows_the_mobs_of_each_step() {
 fn dungeon_quests_are_steps_of_their_own() {
     use fg_route::export::StepKind;
     let p = with_deadmines(leveling(25))
-        .params(|p| p.forced_dungeons = vec![900])
+        .params(|p| p.forced_dungeons = vec![DungeonRef::whole(900)])
         .build();
     let planner = planner(&p);
     let route = planner.construct(|_| {});
@@ -2117,7 +2117,7 @@ fn a_dungeon_is_not_run_past_its_levels() {
         kind: Kind::Dungeon,
     };
     assert!(planner(&p).simulate(&[run], None).is_none());
-    p.params.forced_dungeons = vec![p.model.dungeons[0].area];
+    p.params.forced_dungeons = vec![DungeonRef::whole(p.model.dungeons[0].area)];
     assert!(planner(&p).simulate(&[run], None).is_none());
     // Within them, it is run.
     p.profile.from_level = 25;
@@ -2147,7 +2147,7 @@ fn a_guide_tells_the_xp_buffs_it_counts_on() {
 #[test]
 fn a_route_without_a_forced_dungeon_is_not_valid() {
     let p = with_deadmines(leveling(25))
-        .params(|p| p.forced_dungeons = vec![900])
+        .params(|p| p.forced_dungeons = vec![DungeonRef::whole(900)])
         .build();
     let planner = planner(&p);
     let route = planner.construct(|_| {});
@@ -4258,7 +4258,7 @@ fn a_dungeon_forced_with_its_quests_takes_them_all() {
     const DEADMINES: i64 = 900;
     let mut scenario = leveling(25)
         .dungeon("The Deadmines", 1, 70.0, 70.0)
-        .params(|p| p.forced_dungeon_quests = vec![DEADMINES]);
+        .params(|p| p.forced_dungeon_quests = vec![DungeonRef::whole(DEADMINES)]);
     for id in 300..304 {
         scenario = scenario.quest(
             Q::new(id, &format!("Mine quest {id}"))
@@ -4481,7 +4481,7 @@ fn an_objective_guide_of_several_objectives_does_all_of_them() {
 /// the others at 15): the dungeon is entered once, with all of them in the log.
 #[test]
 fn a_dungeon_forced_with_its_quests_waits_for_the_last_one() {
-    let mut scenario = with_deadmines(leveling(25)).params(|p| p.forced_dungeon_quests = vec![900]);
+    let mut scenario = with_deadmines(leveling(25)).params(|p| p.forced_dungeon_quests = vec![DungeonRef::whole(900)]);
     scenario = scenario
         .quest(
             Q::new(320, "Lead")
@@ -4544,13 +4544,13 @@ fn a_forced_dungeon_is_held_to_its_levels() {
     assert!(window_end < 30, "{window_end}");
     assert_eq!(
         levels(|p| {
-            (p.dungeon_from, p.dungeon_to, p.forced_dungeons) = (-1, 3, vec![900]);
+            (p.dungeon_from, p.dungeon_to, p.forced_dungeons) = (-1, 3, vec![DungeonRef::whole(900)]);
         }),
         (min, window_end)
     );
     assert_eq!(
         levels(|p| {
-            (p.dungeon_from, p.dungeon_to, p.forced_dungeon_quests) = (-1, 3, vec![900]);
+            (p.dungeon_from, p.dungeon_to, p.forced_dungeon_quests) = (-1, 3, vec![DungeonRef::whole(900)]);
         }),
         (min, window_end)
     );
@@ -4560,16 +4560,22 @@ fn a_forced_dungeon_is_held_to_its_levels() {
 /// at once, saying which dungeon.
 #[test]
 fn a_forced_dungeon_below_the_start_level_is_refused() {
-    let scenario = |from: i64, forced: Vec<i64>| {
+    let scenario = |from: i64, forced: Vec<DungeonRef>| {
         with_deadmines(leveling(60))
             .levels(from, 60)
             .params(move |p| p.forced_dungeons = forced)
             .try_build()
     };
-    let error = scenario(28, vec![900]).err().expect("refused").to_string();
+    let error = scenario(28, vec![DungeonRef::whole(900)])
+        .err()
+        .expect("refused")
+        .to_string();
     assert!(error.contains("The Deadmines") && error.contains("forced"), "{error}");
     assert!(scenario(28, vec![]).is_ok(), "not forced: left aside");
-    assert!(scenario(20, vec![900]).is_ok(), "still within its levels");
+    assert!(
+        scenario(20, vec![DungeonRef::whole(900)]).is_ok(),
+        "still within its levels"
+    );
 }
 
 /// A mage learns each city's teleport from that city's trainer (GitHub #75): the guide teleports

@@ -113,3 +113,54 @@ fn a_moved_dungeon_stop_takes_the_dungeon_along() {
     assert!(change.first <= 3 && change.last >= 5);
     assert!(planner.simulate(&route, None).is_some());
 }
+
+/// A dungeon the game splits into instances (Scarlet Monastery's wings) is forced or excluded wing
+/// by wing: choosing one leaves the others as the settings had them.
+#[test]
+fn a_wing_of_a_dungeon_is_chosen_on_its_own() {
+    let inside = At {
+        zone: 1,
+        x: 70.0,
+        y: 70.0,
+    };
+    let quest = |id, name: &str| {
+        Q::new(id, name)
+            .level(18)
+            .giver(1, 40.0, 40.0)
+            .objective(Obj::kill("Defias", 18, 6, inside).inside(0))
+    };
+    let mut p = Scenario::new()
+        .levels(18, 20)
+        .zone(1, "Westfall")
+        .dungeon("Graveyard", 1, 70.0, 70.0)
+        .dungeon("Library", 1, 80.0, 80.0)
+        .quest(quest(300, "Graveyard quest"))
+        .quest(quest(301, "Library quest"))
+        .build();
+    (p.model.dungeons[0].area, p.model.dungeons[0].wing) = (796, Some(302));
+    (p.model.dungeons[1].area, p.model.dungeons[1].wing) = (796, Some(303));
+    p.params.dungeons = true;
+    p.params.excluded_dungeons = vec![crate::params::DungeonRef::wing(796, 302)];
+    let plan = planner(&p);
+    let availability = plan.availability();
+    assert!(
+        !availability.dungeon_allowed(0) && availability.dungeon_allowed(1),
+        "only the Graveyard is excluded"
+    );
+    p.params.dungeons = false;
+    p.params.excluded_dungeons.clear();
+    p.params.forced_dungeons = vec![crate::params::DungeonRef::wing(796, 303)];
+    let plan = planner(&p);
+    let availability = plan.availability();
+    assert!(
+        !availability.dungeon_allowed(0) && availability.dungeon_forced(1),
+        "only the Library is forced"
+    );
+    p.params.forced_dungeons = vec![crate::params::DungeonRef::whole(796)];
+    let plan = planner(&p);
+    let availability = plan.availability();
+    assert!(
+        availability.dungeon_forced(0) && availability.dungeon_forced(1),
+        "the whole area forces both wings"
+    );
+}

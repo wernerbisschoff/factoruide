@@ -2,6 +2,48 @@
 
 use serde::{Deserialize, Serialize};
 
+/// A dungeon the guide may run: the whole of an area ("Wailing Caverns"), or one wing of an area the
+/// game splits into instances ("Scarlet Monastery (Graveyard)"). Written `{"area": 796, "wing":
+/// 302}`; a bare number still reads as the whole area, as settings written before the wings were
+/// told apart hold it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum DungeonRef {
+    Whole { area: i64, wing: Option<i64> },
+    Area(i64),
+}
+
+impl DungeonRef {
+    /// The whole of `area`.
+    #[must_use]
+    pub fn whole(area: i64) -> Self {
+        Self::Whole { area, wing: None }
+    }
+
+    /// One wing `wing` of `area`.
+    #[must_use]
+    pub fn wing(area: i64, wing: i64) -> Self {
+        Self::Whole { area, wing: Some(wing) }
+    }
+
+    /// Its area, wings included.
+    #[must_use]
+    pub fn area(&self) -> i64 {
+        match *self {
+            Self::Whole { area, .. } | Self::Area(area) => area,
+        }
+    }
+
+    /// Whether this names the dungeon of `area` at `wing`: the whole area names every wing of it.
+    #[must_use]
+    pub fn covers(&self, area: i64, wing: Option<i64>) -> bool {
+        match *self {
+            Self::Whole { area: a, wing: w } => a == area && (w.is_none() || w == wing),
+            Self::Area(a) => a == area,
+        }
+    }
+}
+
 /// The planner's settings. New ones are added over time: outside this crate, start from
 /// `Params::default()` and set the fields to change.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -323,12 +365,13 @@ pub struct Params {
     pub power_gear: Option<f64>,
     /// Run dungeons with a group when they are worth it (their quests included).
     pub dungeons: bool,
-    /// Dungeons (instance area IDs) always run, dungeons on or off...
-    pub forced_dungeons: Vec<i64>,
+    /// Dungeons always run, dungeons on or off: the whole of an area, or one wing of an area the
+    /// game splits into instances (Scarlet Monastery's Graveyard, Library, Armory and Cathedral).
+    pub forced_dungeons: Vec<DungeonRef>,
     /// ...run with every quest of theirs the character can take (required as class quests are)...
-    pub forced_dungeon_quests: Vec<i64>,
+    pub forced_dungeon_quests: Vec<DungeonRef>,
     /// ...and never run.
-    pub excluded_dungeons: Vec<i64>,
+    pub excluded_dungeons: Vec<DungeonRef>,
     /// Dungeon quests are picked up when passing by, up to this many levels before the dungeon.
     pub dungeon_pickup_ahead: i64,
     /// A child quest (taken while its parent is in the log) and its parent are put in a route
@@ -446,7 +489,7 @@ impl Params {
         self.forced_dungeons.clear();
         self.forced_dungeon_quests.clear();
         self.excluded_dungeons
-            .retain(|d| !objectives.contains(&GuideObjective::Dungeon(*d)));
+            .retain(|d| !objectives.contains(&GuideObjective::Dungeon(d.area())));
         self.forced_zones.clear();
         self.preferred_zones.clear();
         self.excluded_zones.clear();
