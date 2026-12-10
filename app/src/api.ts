@@ -153,10 +153,10 @@ export interface Params {
   unlock_delay_weight: number;
   profession_quest_weight: number;
   zone_stay: number;
-  forced_dungeons: number[];
+  forced_dungeons: DungeonRef[];
   /** Dungeons run with every quest of theirs the character can take. */
-  forced_dungeon_quests: number[];
-  excluded_dungeons: number[];
+  forced_dungeon_quests: DungeonRef[];
+  excluded_dungeons: DungeonRef[];
   dungeon_quest_weight: number;
   construction_random: boolean;
   continent_stay: number;
@@ -459,7 +459,16 @@ export interface ReputationReached {
   target: number;
 }
 
+/** A dungeon the guide may run: the whole of an area (`wing` null), or one wing of an area the
+ * game splits into instances (Scarlet Monastery's Graveyard, Library, Armory and Cathedral). */
+export interface DungeonRef {
+  area: number;
+  wing?: number | null;
+}
+
 export interface DungeonOption extends NamedId {
+  /** The wing of an area the game splits into instances this option is (null: the whole area). */
+  wing: number | null;
   /** Its level (its monsters'): run from `dungeon_from` to `dungeon_to` around it. */
   level: number | null;
 }
