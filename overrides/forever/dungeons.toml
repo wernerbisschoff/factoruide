@@ -88,9 +88,37 @@ finder = [17, 26]
 area = 717
 finder = [24, 32]
 
+# Scarlet Monastery is four instances behind one door: the guide runs the Graveyard when it is
+# 30-38, the Library 33-41, the Armory 36-44 and the Cathedral 38-46. A quest follows the wing of
+# the bosses, creatures and objects it needs (`dungeon_spawn`'s sub-map), so one that needs three
+# wings is only finished by the last of them.
 [[dungeon]]
 area = 796
-finder = [30, 46]
+wing = 302
+name = "Scarlet Monastery (Graveyard)"
+levels = [30, 38]
+finder = [30, 38]
+
+[[dungeon]]
+area = 796
+wing = 303
+name = "Scarlet Monastery (Library)"
+levels = [33, 41]
+finder = [33, 41]
+
+[[dungeon]]
+area = 796
+wing = 304
+name = "Scarlet Monastery (Armory)"
+levels = [36, 44]
+finder = [36, 44]
+
+[[dungeon]]
+area = 796
+wing = 305
+name = "Scarlet Monastery (Cathedral)"
+levels = [38, 46]
+finder = [38, 46]
 
 [[dungeon]]
 area = 722

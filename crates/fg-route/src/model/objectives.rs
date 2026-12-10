@@ -296,12 +296,26 @@ impl QuestBuilder<'_> {
     fn inside_dungeon(&self, quest: &QuestContext<'_>, row: &ObjectiveRow) -> Option<Objective> {
         let (kind, target, text, _, amount) = row;
         let target = target.unwrap_or(0);
-        let quest_dungeon = quest
-            .row
-            .sort
-            .and_then(|s| self.sources.dungeon_by_area.get(&s).copied());
+        let filed = (quest.row.sort).and_then(|s| self.sources.dungeon_by_area.get(&s).copied());
+        // A dungeon the game splits into instances files every quest of its area under its first
+        // wing: the sub-map an objective's creature or object stands on says which wing it is, and
+        // the first wing is only the fallback for what no sub-map places.
+        let winged = (filed).is_some_and(|d| self.sources.dungeons[d].wing.is_some());
+        let quest_dungeon = filed.filter(|_| !winged);
         let kind = *kind;
-        let d = match kind {
+        // A dungeon the game splits into instances: the sub-map a target or an item's source stands
+        // on says which wing the objective is done in, whatever the area files the quest under.
+        let wing = match kind {
+            ObjectiveKind::Item => (self.item_sources(target, &quest.parts).iter())
+                .filter(|(t, _)| *t != SourceKind::Item)
+                .find_map(|(t, id)| self.dungeon_of(t.entity().unwrap_or(EntityKind::Npc), *id)),
+            ObjectiveKind::Creature | ObjectiveKind::KillCredit | ObjectiveKind::Talk | ObjectiveKind::Object => {
+                self.dungeon_of(kind.entity(), target)
+            }
+            ObjectiveKind::Trigger | ObjectiveKind::Reputation | ObjectiveKind::Other => None,
+        }
+        .filter(|_| winged);
+        let d = wing.or_else(|| match kind {
             // Someone to talk to who lives outside only (Earthen Echo's Muln Earthfury, in Mulgore):
             // talked to there, the quest filed under a dungeon or not.
             ObjectiveKind::Talk
@@ -322,7 +336,7 @@ impl QuestBuilder<'_> {
                 if self.has_points(kind.entity(), target) {
                     None
                 } else {
-                    self.dungeon_of(kind.entity(), target).or(quest_dungeon)
+                    self.dungeon_of(kind.entity(), target).or(quest_dungeon).or(filed)
                 }
             }
             ObjectiveKind::Item => {
@@ -337,10 +351,11 @@ impl QuestBuilder<'_> {
                         .iter()
                         .find_map(|(t, id)| self.dungeon_of(t.entity().unwrap_or(EntityKind::Npc), *id))
                         .or(quest_dungeon)
+                        .or(filed)
                 }
             }
             ObjectiveKind::Trigger | ObjectiveKind::Reputation | ObjectiveKind::Other => None,
-        }?;
+        })?;
         let dungeon = &self.sources.dungeons[d];
         let name = self.sources.entities.name(kind.entity(), target);
         // Done by the group outside: said with the dungeon's name (`dungeon_quests`).

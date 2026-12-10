@@ -84,6 +84,9 @@ pub struct NamedId {
 #[derive(Debug, Clone, Serialize)]
 pub struct DungeonOption {
     pub id: i64,
+    /// The sub-map of an area the game splits into instances (Scarlet Monastery's four wings): the
+    /// choice is this wing alone, none being the whole area.
+    pub wing: Option<i64>,
     pub key: String,
     pub name: String,
     /// Translated names by game locale (frFR...), when known.
@@ -212,21 +215,48 @@ pub fn options(conn: &Connection, overrides: &Overrides) -> Result<Options> {
         )?;
         let max_level = overrides.params.edition.rules().max_level + 2;
         let levels = crate::model::dungeon_levels(conn, &overrides.dungeons)?;
-        let dungeon = |area: i64, name: String| DungeonOption {
+        let dungeon = |area: i64, wing: Option<i64>, name: String| DungeonOption {
             id: area,
-            key: area.to_string(),
+            wing,
+            key: match wing {
+                Some(wing) => format!("{area}:{wing}"),
+                None => area.to_string(),
+            },
+            // A wing's own levels, as the guide runs it (its def): the area's are the medians.
+            level: match wing {
+                Some(wing) => (overrides.dungeons.iter())
+                    .find(|d| d.area == area && d.wing == Some(wing))
+                    .and_then(|d| d.levels)
+                    .map(|[low, high]| (low + high + 1) / 2),
+                None => levels.get(&area).map(|known| known.mob),
+            },
             name,
             names: names_of(area),
-            level: levels.get(&area).map(|known| known.mob),
         };
-        let mut list: Vec<DungeonOption> = stmt
-            .query_map([max_level], |r| Ok(dungeon(r.get(0)?, r.get(1)?)))?
-            .collect::<rusqlite::Result<_>>()?;
+        // An area the game splits into instances is offered wing by wing, named as its defs name it.
+        let push = |list: &mut Vec<DungeonOption>, area: i64, name: &str| {
+            let split: Vec<&crate::model::DungeonDef> = (overrides.dungeons.iter())
+                .filter(|d| d.area == area && d.wing.is_some())
+                .collect();
+            if split.is_empty() {
+                list.push(dungeon(area, None, name.to_owned()));
+            } else {
+                for def in split {
+                    let wing = def.name.as_deref().unwrap_or(name).to_owned();
+                    list.push(dungeon(area, def.wing, wing));
+                }
+            }
+        };
+        let mut list: Vec<DungeonOption> = Vec::new();
+        for row in stmt.query_map([max_level], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))? {
+            let (area, name) = row?;
+            push(&mut list, area, &name);
+        }
         for def in &overrides.dungeons {
             if let Some(name) = &def.name
                 && !list.iter().any(|d| d.id == def.area)
             {
-                list.push(dungeon(def.area, name.clone()));
+                push(&mut list, def.area, name);
             }
         }
         // By level (those without, last), then name.
