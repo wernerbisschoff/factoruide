@@ -759,6 +759,7 @@ impl Scenario {
                     mob_level: 0,
                     content: 0,
                     needed: false,
+                    quests: Vec::new(),
                 }
             })
             .collect();

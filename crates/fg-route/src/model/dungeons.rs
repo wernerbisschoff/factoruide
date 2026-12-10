@@ -135,6 +135,7 @@ pub(super) fn load_dungeons(
                 mob_level: 0,
                 content: expansion.map_or_else(|| xp::content_at(pos.continent, ez), |e| e.max(0) as usize),
                 needed: false,
+                quests: def.quests.clone(),
             });
         }
     }
@@ -434,6 +435,7 @@ mod tests {
             mob_level: 0,
             content: 0,
             needed: false,
+            quests: Vec::new(),
         }
     }
 

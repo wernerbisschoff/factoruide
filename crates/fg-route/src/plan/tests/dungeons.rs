@@ -164,3 +164,61 @@ fn a_wing_of_a_dungeon_is_chosen_on_its_own() {
         "the whole area forces both wings"
     );
 }
+
+/// A quest the run means to complete but the game files as a plain zone quest, still a level away:
+/// the run waits for it, so it is not made twice.
+#[test]
+fn a_run_waits_for_a_quest_of_its_own_still_a_level_away() {
+    let inside = At {
+        zone: 1,
+        x: 70.0,
+        y: 70.0,
+    };
+    let mut p = Scenario::new()
+        .levels(18, 22)
+        .zone(1, "Westfall")
+        .dungeon("The Deadmines", 1, 70.0, 70.0)
+        .quest(
+            Q::new(300, "In the run")
+                .level(18)
+                .giver(1, 40.0, 40.0)
+                .objective(Obj::kill("Defias", 18, 6, inside).inside(0)),
+        )
+        .quest(
+            Q::new(301, "The chain")
+                .level(20)
+                .giver(1, 40.0, 40.0)
+                .objective(Obj::kill(
+                    "Murloc",
+                    20,
+                    4,
+                    At {
+                        zone: 1,
+                        x: 20.0,
+                        y: 20.0,
+                    },
+                )),
+        )
+        .build();
+    p.params.dungeons = true;
+    p.model.dungeons[0].quests = vec![301];
+    p.model.dungeons[0].max_level = 22;
+    let plan = planner(&p);
+    let mut s = plan.sim().initial_state();
+    s.accepted.set(0, true);
+    s.level = 18;
+    assert!(
+        plan.dungeon_ready(&s, 0).is_none(),
+        "the chain's quest is one level away: the run waits"
+    );
+    s.level = 20;
+    assert!(
+        plan.dungeon_ready(&s, 0).is_none(),
+        "at its level the chain is picked up first"
+    );
+    s.accepted.set(1, true);
+    assert!(
+        plan.dungeon_ready(&s, 0).is_some(),
+        "the chain in the log: the run is ready"
+    );
+}
