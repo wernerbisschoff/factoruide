@@ -1275,16 +1275,19 @@ impl Planner<'_> {
     /// Whether the run of dungeon `d` waits for a quest of it the route must do (a dungeon forced
     /// with its quests) and has not taken yet, its chain under way: entered once, the dungeon
     /// would leave it undone. Up to the dungeon's last level; not for a quest gated above the
-    /// game's levels (never taken).
+    /// game's levels (never taken). A quest of it that is still a level away is waited for too: a
+    /// run made without it has to be made again (City of Dalaran before its key chain).
     fn waits_for_quests(&self, s: &State, d: usize) -> bool {
         let dungeon = &self.model.dungeons[d];
         s.level < dungeon.max_level
             && self.availability().dungeon_quests(d).any(|i| {
                 let iu = i as usize;
                 let q = self.quest(i);
-                q.mandatory
-                    && !s.accepted[iu]
-                    && !s.rewarded(iu)
+                if s.accepted[iu] || s.rewarded(iu) {
+                    return false;
+                }
+                let later = q.min_level > s.level;
+                (q.mandatory || later)
                     && q.min_level <= dungeon.max_level
                     && self.places().inside(s, Stop::quest(i, Kind::Accept)).is_none()
                     && self.sim().gate_level(s, Stop::quest(i, Kind::Accept)) <= self.rules().max_level

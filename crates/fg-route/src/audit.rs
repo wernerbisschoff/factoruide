@@ -2139,6 +2139,7 @@ mod tests {
                 mob_level: 30,
                 content: 0,
                 needed: false,
+                quests: Vec::new(),
             });
         };
         dungeon(16544, "City of Dalaran");

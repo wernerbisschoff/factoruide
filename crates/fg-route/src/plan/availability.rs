@@ -249,9 +249,14 @@ impl Availability<'_> {
         Some(chain)
     }
 
-    /// The quests of dungeon `d` (`Quest::in_dungeon`).
+    /// The quests of dungeon `d` (`Quest::in_dungeon`), and those its run means to complete that
+    /// the game files elsewhere (`DungeonDef::quests`).
     pub(crate) fn dungeon_quests(&self, d: usize) -> impl Iterator<Item = u32> + '_ {
-        (0..self.model.quests.len() as u32).filter(move |&i| self.quest_at(i).in_dungeon(d))
+        let extra = self.model.dungeons[d].quests.clone();
+        (0..self.model.quests.len() as u32).filter(move |&i| {
+            let q = self.quest_at(i);
+            q.in_dungeon(d) || extra.contains(&q.id)
+        })
     }
 
     /// Dungeon `d` may be entered now: allowed, not entered before, within its levels.

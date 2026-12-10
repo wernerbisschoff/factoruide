@@ -882,6 +882,11 @@ pub struct DungeonDef {
     /// The range the game's dungeon finder lets a character queue for it, when known: the planner
     /// never runs the dungeon outside it, whichever progression profile set the window.
     pub finder: Option<[i64; 2]>,
+    /// Quests the run means to complete that the game files elsewhere, as plain zone quests (the
+    /// City of Dalaran chain a sewers key opens, given in Tarren Mill): the run waits for them to be
+    /// acceptable, and they count as the dungeon's quests when it is scheduled.
+    #[serde(default)]
+    pub quests: Vec<i64>,
     pub minutes: Option<f64>,
     pub kills: Option<f64>,
 }
@@ -904,6 +909,7 @@ pub struct Dungeon {
     pub content: usize,
     /// A must-have quest has an objective inside: the dungeon is run like a forced one.
     pub needed: bool,
+    pub quests: Vec<i64>,
 }
 
 /// A profession the character levels: the skill it should have at each level.

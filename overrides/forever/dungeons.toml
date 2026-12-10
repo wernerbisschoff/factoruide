@@ -25,6 +25,9 @@ finder = [26, 33]
 area = 16544 # City of Dalaran, quests of level 33
 levels = [28, 33]
 finder = [28, 35]
+# The sewers key chain, given by Magus Wordeen Voidglare in Tarren Mill and filed as plain
+# zone quests (93680 under Dalaran, 544 under Hillsbrad): the run waits for it.
+quests = [93680, 544]
 
 [[dungeon]]
 area = 16550
