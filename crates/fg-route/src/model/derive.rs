@@ -40,7 +40,7 @@ pub(crate) fn settle(
     dungeons: &mut [Dungeon],
     rows: &[QuestRow],
     knowledge: &mut Knowledge,
-    levels: &HashMap<i64, dungeons::DungeonLevel>,
+    levels: &HashMap<dungeons::DungeonKey, dungeons::DungeonLevel>,
     profile: &Profile,
     params: &Params,
 ) -> Result<HashSet<String>> {
@@ -91,7 +91,6 @@ pub(crate) fn settle(
         dungeons,
         quests,
         levels,
-        &profile.dungeons,
         |area, wing| {
             [&params.forced_dungeons, &params.forced_dungeon_quests]
                 .iter()

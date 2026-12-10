@@ -224,11 +224,8 @@ pub fn options(conn: &Connection, overrides: &Overrides) -> Result<Options> {
             },
             // A wing's own levels, as the guide runs it (its def): the area's are the medians.
             level: match wing {
-                Some(wing) => (overrides.dungeons.iter())
-                    .find(|d| d.area == area && d.wing == Some(wing))
-                    .and_then(|d| d.levels)
-                    .map(|[low, high]| (low + high + 1) / 2),
-                None => levels.get(&area).map(|known| known.mob),
+                Some(wing) => levels.get(&(area, Some(wing))).map(|known| known.mob),
+                None => levels.get(&(area, None)).map(|known| known.mob),
             },
             name,
             names: names_of(area),
