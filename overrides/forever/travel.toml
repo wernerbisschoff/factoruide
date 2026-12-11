@@ -88,3 +88,22 @@ instant = true
 one_way = true
 after_quest = 94947
 while_held = true
+
+# Scooty's Transpolyporter: the pad beside him in Booty Bay (object 142172) and the ones at
+# Gnomeregan's door (objects 142175 and 142176) carry you between the two, once "Chief Engineer
+# Scooty" (2842) is done. Instant: no ticket, no cast.
+[[link]]
+name = "Transpolyporter Booty Bay - Gnomeregan"
+from = { zone = 33, x = 27.6, y = 77.5 }   # object 142172, beside Scooty
+to = { zone = 1, x = 21.4, y = 37.1 }      # objects 142175 and 142176, Dun Morogh
+seconds = 10
+instant = true
+after_quest = 2842
+
+[[link]]
+name = "Transpolyporter Gnomeregan - Booty Bay"
+from = { zone = 1, x = 21.4, y = 37.1 }
+to = { zone = 33, x = 27.6, y = 77.5 }
+seconds = 10
+instant = true
+after_quest = 2842
