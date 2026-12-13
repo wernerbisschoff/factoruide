@@ -184,6 +184,9 @@ function Profile:Snapshot(full)
         profile.instance = IsInInstance() and true or false
     end)
     profile.position = Part("position", function()
+        -- At logout the game reports the hearthstone, not where the character stands (the
+        -- login screen parks them at home): keep the minute's last place instead.
+        if loggingOut then error("the game reports the hearthstone at logout") end
         local map, x, y = FG.PlayerPosition()
         return x and { map = map, x = x, y = y } or nil
     end)

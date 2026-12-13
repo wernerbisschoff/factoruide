@@ -1690,6 +1690,22 @@ do
 end
 print("logout ok")
 
+-- At logout the game reports the hearthstone for the position, not where the character stands:
+-- the minute's last place is kept, or a warrior logging out at Hammerfall would be told they are
+-- in Orgrimmar.
+do
+    local map = C_Map.GetBestMapForUnit
+    FG.Profile:Snapshot()
+    assert(profile.position and profile.position.map == 1426, "the place before the logout")
+    C_Map.GetBestMapForUnit = function() return 1454 end
+    fire("PLAYER_LOGOUT")
+    assert(profile.position.map == 1426, "the place is kept, not the hearthstone")
+    C_Map.GetBestMapForUnit = map
+    FG.Profile:Snapshot()
+    assert(profile.position.map == 1426, "the place again")
+end
+print("position ok")
+
 -- A character with a second name (WoW Forever): the key keeps it, and the ruleset stands for the
 -- realm the game hides, so two characters that share a first name get a profile each.
 do
