@@ -192,15 +192,16 @@ impl StartState {
         // those it wants (only the turn-in left for one complete), the others are abandoned at
         // its start.
         for q in &self.log {
-            // A quest with nothing done is left aside: the guide takes it, or not, as any other (its
-            // giver's step is done in a moment when it is already in the log), instead of being tied
-            // to a quest the character has not begun. Done or begun ones are finished or given up.
+            // Held, however little is done: the guide never takes a quest the character has, since
+            // its accept would send them to a giver they already spoke to (and, with nothing done,
+            // the guide's own step would come before whatever takes them there). Wanted, it is
+            // finished from here; not wanted, it is abandoned at the start.
             let begun = q.complete || q.objectives.iter().any(|o| o.finished || o.done > 0);
-            if !begun {
-                continue;
-            }
             if let Some(&i) = model.index.get(&q.id.0) {
                 init.accepted.push(i);
+                if !begun {
+                    init.not_begun.push(i);
+                }
                 for (k, share) in objective_progress(&model.quests[i], q) {
                     init.progress.push((i, k, share));
                 }

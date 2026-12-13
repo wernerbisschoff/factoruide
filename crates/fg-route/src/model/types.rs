@@ -794,6 +794,11 @@ pub struct Initial {
     /// Quests (indices) already turned in or in the log.
     pub turned: Vec<usize>,
     pub accepted: Vec<usize>,
+    /// Of those (`accepted`) that the character took but has not begun: the route never plans
+    /// their accept, since they are already in the log, but it may leave them out as it does a
+    /// quest it does not want (`Planner::keep_log_quests`): a quest picked up by accident, or one
+    /// the guide prefers to abandon rather than walk back for.
+    pub not_begun: Vec<usize>,
     /// Start position instead of the race start NPC.
     pub pos: Option<(Pos, i64)>,
     /// Inn (index) the hearthstone is bound to.

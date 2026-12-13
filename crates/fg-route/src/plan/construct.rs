@@ -656,6 +656,11 @@ impl Planner<'_> {
             if self.aborted() || turned_in(&route, q) {
                 continue;
             }
+            // Taken but not begun: the route may leave it out, as it does a quest it does not want,
+            // instead of walking back to a place it has no other reason to visit.
+            if self.model.initial.not_begun.contains(&i) {
+                continue;
+            }
             let mut candidate: Vec<Stop> = (route.iter().copied())
                 .filter(|s| !(s.is_quest() && s.index == q))
                 .collect();
