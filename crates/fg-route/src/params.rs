@@ -444,6 +444,9 @@ pub struct Params {
     /// any of them, only slower with fewer.
     pub threads: usize,
     pub seed: u64,
+    /// Seeds tried, the seed then the next ones, keeping the route of least time (1: the
+    /// seed alone; 3: three times the computing for an often better guide).
+    pub seed_comparisons: usize,
     /// The searches improving the same route meet every this many tries, and those behind go
     /// on from the best (0: each on its own).
     pub share_every: u64,
@@ -718,6 +721,7 @@ impl Default for Params {
             construction: Construction::Greedy,
             threads: 8,
             seed: 42,
+            seed_comparisons: 1,
             share_every: 500,
             group_size: 1,
             group_kill_speed: 0.8,

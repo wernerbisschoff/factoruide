@@ -212,6 +212,7 @@ export const sections: Section[] = [
       { key: "share_every", kind: "number", label: "Partage entre recherches", help: "Tous les combien d'essais les recherches d'une même route mettent en commun leur meilleur guide : celles qui sont derrière repartent du meilleur. 0 = chacune seule.", min: 0, max: 20000, step: 100 },
       { key: "threads", kind: "number", label: "Recherches en parallèle", help: "Nombre de recherches, pas de processeurs : le guide est le même sur tout PC, le calcul seulement plus long avec moins de cœurs.", min: 1, max: 32, step: 1 },
       { key: "seed", kind: "number", label: "Graine aléatoire", help: "Point de départ des tirages au hasard : la même graine redonne le même guide, une autre en explore d'autres.", min: 0, step: 1 },
+      { key: "seed_comparisons", kind: "number", label: "Graines comparées", help: "Nombre de graines essayées (la graine, puis les suivantes) : la route la plus courte est gardée. 1 = une seule graine ; 3 = trois fois le calcul pour un guide souvent meilleur.", min: 1, max: 10, step: 1 },
     ],
   },
 ];

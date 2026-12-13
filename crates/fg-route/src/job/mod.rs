@@ -95,7 +95,7 @@ impl Interrupt {
     }
 
     /// The optimization must end (stopped or cancelled).
-    pub(crate) fn stopping(&self) -> bool {
+    pub fn stopping(&self) -> bool {
         self.stop.load(Ordering::Relaxed) || self.cancelled()
     }
 

@@ -281,24 +281,44 @@ impl Studio {
         let overrides = host.overrides(edition)?;
         let walks = self.walks(host, edition);
         let progress = |event: &job::JobEvent<'_>| host.event(event);
-        let outcome = job::plan_interruptible(
-            &conn,
-            &overrides,
-            request,
-            &progress,
-            &self.interrupt,
-            Some(&walks),
-            host.diagnostics(),
-        )?;
-        Ok(
-            library(host, edition).add_version(
-                request,
-                &outcome,
-                data_version(&conn),
-                Origin::COMPUTED,
-                host.now()?,
-            )?,
-        )
+        let seeds = request.params.as_ref().map_or(1, |p| p.seed_comparisons.max(1));
+        let mut best: Option<(job::PlanOutcome, PlanRequest)> = None;
+        for i in 0..seeds {
+            if self.interrupt.stopping() {
+                break;
+            }
+            let mut attempt = request.clone();
+            if let Some(params) = attempt.params.as_mut() {
+                params.seed = params.seed.wrapping_add(i as u64);
+            }
+            if seeds > 1 {
+                let note = format!("seed {} of {seeds}", i + 1);
+                progress(&job::JobEvent::Status(&note));
+            }
+            let outcome = job::plan_interruptible(
+                &conn,
+                &overrides,
+                &attempt,
+                &progress,
+                &self.interrupt,
+                Some(&walks),
+                host.diagnostics(),
+            )?;
+            if best
+                .as_ref()
+                .is_none_or(|(b, _)| outcome.route.total_time < b.route.total_time)
+            {
+                best = Some((outcome, attempt));
+            }
+        }
+        let (outcome, winning) = best.ok_or_else(|| CmdError::App("no seed planned".into()))?;
+        Ok(library(host, edition).add_version(
+            &winning,
+            &outcome,
+            data_version(&conn),
+            Origin::COMPUTED,
+            host.now()?,
+        )?)
     }
 
     /// The starts the character can choose from before the guide is computed. Fewer than two:

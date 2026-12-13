@@ -187,6 +187,8 @@ export interface Params {
   construction: string;
   threads: number;
   seed: number;
+  /** Seeds tried, the seed then the next ones, keeping the route of least time (1: the seed alone). */
+  seed_comparisons: number;
   /** Players leveling together (set from the request's group). */
   group_size: number;
   group_kill_speed: number;
