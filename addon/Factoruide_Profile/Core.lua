@@ -243,6 +243,12 @@ end
 function FG.PlayerPosition()
     local mapID = C_Map.GetBestMapForUnit("player")
     if not mapID then return nil end
+    local info = C_Map.GetMapInfo(mapID)
+    if info and info.mapType and info.mapType <= 2 then
+        -- Between maps (on a flight, or a continent a guide cannot start from): no place to
+        -- record, so the caller keeps the last real one.
+        return nil
+    end
     local pos = C_Map.GetPlayerMapPosition(mapID, "player")
     if not pos then return mapID end
     local x, y = pos:GetXY()

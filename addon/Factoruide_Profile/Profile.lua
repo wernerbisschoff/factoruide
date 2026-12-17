@@ -184,11 +184,12 @@ function Profile:Snapshot(full)
         profile.instance = IsInInstance() and true or false
     end)
     profile.position = Part("position", function()
-        -- At logout the game reports the hearthstone, not where the character stands (the
-        -- login screen parks them at home): keep the minute's last place instead.
+        -- At logout the game reports the hearthstone, and on a flight it reports a continent:
+        -- neither is a place the guide can start from, so keep the minute's last place.
         if loggingOut then error("the game reports the hearthstone at logout") end
         local map, x, y = FG.PlayerPosition()
-        return x and { map = map, x = x, y = y } or nil
+        if not x then error("the game reports no place to stand at") end
+        return { map = map, x = x, y = y }
     end)
     profile.completed = Changed("completed", CompletedQuests, full)
     profile.log = Part("log", LogQuests)

@@ -1706,6 +1706,21 @@ do
 end
 print("position ok")
 
+-- On a flight the game reports the continent, which has no place to start a guide from: the
+-- minute's last real place is kept, or a player mid-zeppelin would be told they never left home.
+do
+    local map = C_Map.GetBestMapForUnit
+    FG.Profile:Snapshot()
+    assert(profile.position.map == 1426, "the place before the flight")
+    C_Map.GetBestMapForUnit = function() return 1415 end
+    FG.Profile:Snapshot()
+    assert(profile.position.map == 1426, "a continent mid-flight keeps the last place")
+    C_Map.GetBestMapForUnit = map
+    FG.Profile:Snapshot()
+    assert(profile.position.map == 1426, "the place again")
+end
+print("flight position ok")
+
 -- A character with a second name (WoW Forever): the key keeps it, and the ruleset stands for the
 -- realm the game hides, so two characters that share a first name get a profile each.
 do
