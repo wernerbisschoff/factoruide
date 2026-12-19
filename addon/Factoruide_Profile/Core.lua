@@ -309,8 +309,9 @@ end
 function FG.ForeverKey(name) return (name:gsub(" ", "-")) .. "-" .. FG.Ruleset() end
 
 -- Keys the addon wrote on WoW Forever before the ruleset: "First-Realm" while the client named
--- the realm, "First-" since. The record of the first one of this first name (the latest kind
--- first) becomes this character's, when it has none yet: its guide, progress and profile follow.
+-- the realm, "First-" since, and "First Last" for a few days when the realm was hidden. The
+-- record of the first one of this first name (the latest kind first) becomes this character's,
+-- when it has none yet: its guide, progress and profile follow.
 local function AdoptOldRecord(key, first)
     local db = FactoruideDB
     if type(db) ~= "table" or type(db.characters) ~= "table" then return end
@@ -320,6 +321,9 @@ local function AdoptOldRecord(key, first)
     for _, t in ipairs({ db.characters, db.profiles or {} }) do
         for k in pairs(t) do
             local a, rest = k:match("^([^%-]+)%-([^%-]*)$")
+            if not a then
+                a, rest = k:match("^([^%s]+)%s+(.+)$")
+            end
             if a == first and not seen[k] and not RULESET_NAMES[rest] then
                 seen[k] = true
                 old[#old + 1] = k

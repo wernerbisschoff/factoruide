@@ -1770,6 +1770,19 @@ do
     FG:CharacterKey()
     assert(chars["Accidental-Blink-PvP"].seq == 5 and chars["Accidental-Other"], "a record of its own kept")
 
+    -- Keys of the days before the ruleset that spaced the name ("First Last", the client hiding
+    -- the realm) are taken over too.
+    FactoruideDB.characters = { ["Accidental Tusk"] = { seq = 11, events = {}, guide = { step = 7 } } }
+    FactoruideDB.profiles = { ["Accidental Tusk"] = { name = "Accidental Tusk", level = 31 } }
+    FactoruideDB.sent = { ["Accidental Tusk"] = 4 }
+    UnitFullName = function() return "Accidental Tusk", "" end
+    FG.ResetCharacterKey()
+    assert(FG:CharacterKey() == "Accidental-Tusk-PvP", "the ruleset key: " .. FG:CharacterKey())
+    assert(FactoruideDB.characters["Accidental-Tusk-PvP"].guide.step == 7, "the spaced record taken over")
+    assert(FactoruideDB.characters["Accidental Tusk"] == nil, "and left behind")
+    assert(FactoruideDB.profiles["Accidental-Tusk-PvP"].level == 31, "its profile follows")
+    assert(FactoruideDB.sent["Accidental-Tusk-PvP"] == 4, "its sent seq follows")
+
     FactoruideDB.characters, FactoruideDB.profiles, FactoruideDB.sent = characters, profiles, sentSeqs
     assert(FactoruideDB == db)
     C_GameRules, Enum.GameRule = nil, nil
